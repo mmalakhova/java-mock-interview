@@ -155,3 +155,5 @@ footer { font-size:12px; color:var(--subtle); padding:10px 0; } footer a { text-
 .preserve-text {white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:1000px){.labs-grid {grid-template-columns:1fr}}
 @media print{.topbar,.sidebar,.searchbox,.reader-filters,.reader-links,.question-actions,.question-star,footer{display:none!important}.layout-new{display:block;padding:0}.question-card{break-inside:avoid}}
+
+.persistent-view {display:grid;gap:14px;min-width:0}.persistent-view[hidden]{display:none!important}

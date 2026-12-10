@@ -20,6 +20,7 @@ export function Quiz({state,sections,scope:initial,save}:TrainingProps){
  const [scope,setScope]=useState(options.some(x=>x[0]===initial)?initial!:'all'),[amount,setAmount]=useState('10');
  const [run,setRun]=useState<{list:QuizQuestion[];index:number;answers:QuizAnswer[];order:number[];choice:number|null;checked:boolean;label:string}|null>(null);
  const [result,setResult]=useState<QuizAnswer[]|null>(null);
+ useEffect(()=>{if(initial&&options.some(o=>o[0]===initial)&&!run){setScope(initial);setResult(null);}},[initial]);
  const pool=quizPool(quiz,scope,state);
  const start=()=>{const list=shuffle(pool).slice(0,+amount);if(!list.length)return;setResult(null);setRun({list,index:0,answers:[],order:shuffle(list[0].q[1].map((_,i)=>i)),choice:null,checked:false,label:options.find(o=>o[0]===scope)![1]});};
  if(result){const ok=result.filter(a=>a.ok).length;return <Card><h2>Тест завершён · {ok} из {result.length}</h2><p>{Math.round(ok/result.length*100)}% · Ошибок: {result.length-ok}</p>{result.filter(a=>!a.ok).map(a=>{const x=quiz.find(q=>q.id===a.id)!;return <div className="feedback" key={a.id}><strong>{x.q[0]}</strong><p className="wrong-text">Твой ответ: {x.q[1][a.choice]}</p><p className="right-text">Правильный ответ: {x.q[1][x.q[2]]}</p><p>{x.q[3]}</p></div>;})}<Button onClick={()=>setResult(null)}>Новый тест</Button></Card>;}
@@ -43,6 +44,7 @@ export function Mock({state,sections,scope:initial,save}:TrainingProps){
  const options:[string,string][]=[['all','Вся теория'],['due','Очередь повторения'],['star','Избранное'],['new','Не оценены'],...sections.map(s=>[s.id,s.label] as [string,string])];
  const [scope,setScope]=useState(options.some(o=>o[0]===initial)?initial!:'all'),[amount,setAmount]=useState('8'),[minutes,setMinutes]=useState('30'),[run,setRun]=useState<MockRun|null>(null),[result,setResult]=useState<MockRun|null>(null),[now,setNow]=useState(Date.now());
  useEffect(()=>{if(!run||run.paused)return;const id=setInterval(()=>setNow(Date.now()),250);return()=>clearInterval(id);},[run?.paused,!!run]);
+ useEffect(()=>{if(initial&&options.some(o=>o[0]===initial)&&!run){setScope(initial);setResult(null);}},[initial]);
  const pool=mockPool(sections.flatMap(s=>s.items),scope,state);
  const finish=(r:MockRun)=>{const k=r.answers.filter(a=>a.status==='known').length;if(save(s=>history(s,'Мок',r.label,k+'/'+r.answers.length+' знаю',{answered:r.answers.length,total:r.list.length}))){setResult(r);setRun(null);}};
  if(result)return <Card><h2>Тренировка завершена</h2><p>Ответов: {result.answers.length} из {result.list.length} · Знаю: {result.answers.filter(a=>a.status==='known').length}</p><div className="result-list">{result.answers.map(a=>{const q=result.list.find(q=>q.id===a.id)!;return <a className="result-item" href={sectionUrl(q.section,q.id)} key={a.id}><small>{statuses.find(x=>x[0]===a.status)?.[1]}</small><strong>{q.title}</strong></a>;})}</div><Button onClick={()=>setResult(null)}>Новый мок</Button></Card>;

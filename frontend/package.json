@@ -10,7 +10,8 @@
     "prebuild": "npm run prepare",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --test scripts/catalog.test.mjs"
+    "test": "node --test scripts/catalog.test.mjs",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "@radix-ui/react-slot": "1.2.3",
@@ -30,7 +31,8 @@
     "cheerio": "1.1.0",
     "tailwindcss": "4.1.13",
     "typescript": "5.8.3",
-    "vite": "6.3.6"
+    "vite": "6.3.6",
+    "@playwright/test": "1.55.1"
   },
   "engines": {
     "node": ">=22"
