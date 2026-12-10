@@ -200,7 +200,8 @@ footer { font-size:12px; color:var(--subtle); padding:10px 0; } footer a { text-
 .hero-cup { width:clamp(95px,12vw,155px); height:auto; aspect-ratio:1; object-fit:contain; filter:drop-shadow(0 6px 6px #87456620); }
 .sidebar { padding:12px; box-shadow:var(--card-shadow); }
 .sidebar-group { margin-top:14px; padding-top:12px; border-top:1px solid var(--border); }
-.sidebar-group .nav-heading { display:flex; align-items:center; gap:8px; padding:8px 10px; margin:0 0 5px; border-radius:8px; font-family:inherit; font-size:13px; font-weight:550; line-height:1.4; letter-spacing:0; }
+.sidebar-group .nav-heading { display:flex; align-items:center; gap:9px; padding:10px 11px; margin:0 0 8px; border-radius:8px; border-left:3px solid currentColor; font-family:inherit; font-size:15px; font-weight:650; line-height:1.4; letter-spacing:0; }
+.sidebar-group .nav-heading svg { flex-shrink:0; }
 .sidebar-group.theory .nav-heading { background:var(--theory-bg); color:var(--theory-ink); }
 .sidebar-group.practice .nav-heading { background:var(--practice-bg); color:var(--practice-ink); }
 .sidebar-group.training .nav-heading { background:var(--training-bg); color:var(--training-ink); }
