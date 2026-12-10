@@ -1,0 +1,10 @@
+project_id = "javabloom"
+
+[auth]
+site_url = "https://javabloom.ru/"
+additional_redirect_urls = ["http://localhost:5173/", "http://127.0.0.1:4173/"]
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true

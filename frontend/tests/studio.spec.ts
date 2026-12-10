@@ -103,3 +103,13 @@ test('sidebar scrollbar is inset within the rounded card',async({page})=>{
   await expect(nav).toHaveCSS('overflow-y','visible');
   await expect(nav).toHaveCSS('max-height','none');
 });
+
+test('guest retains access to the catalog and account setup fails gracefully',async({page})=>{
+ await page.goto('/#section=core');
+ await expect(page.getByRole('link',{name:'Войти и добавить вопрос'})).toBeVisible();
+ await page.getByRole('link',{name:'Войти и добавить вопрос'}).click();
+ await expect(page.getByRole('heading',{name:'Личный кабинет',exact:true})).toBeVisible();
+ await expect(page.getByText('Облачное подключение ещё не настроено.',{exact:false})).toBeVisible();
+ await page.getByRole('link',{name:/Java Core/}).first().click();
+ await expect(page.locator('.question-card').first()).toBeVisible();
+});

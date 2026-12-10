@@ -281,3 +281,21 @@ footer { font-size:12px; color:var(--subtle); padding:10px 0; } footer a { text-
 @media (forced-colors:active) {
   .sidebar > nav { scrollbar-color:auto; }
 }
+
+/* Account and personal question workspace */
+.account-loading {padding:40px;text-align:center;color:var(--primary)}
+.account-title,.personal-heading {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.account-title {color:var(--primary);margin-bottom:10px}
+.account-title h2,.personal-heading h2 {margin:0}
+.personal-heading {justify-content:space-between;margin-bottom:12px}
+.cloud-note {display:flex;align-items:center;gap:8px;color:var(--primary);margin:12px 0}
+.personal-form {border:1px solid var(--border);background:var(--background);border-radius:14px;padding:14px;margin:12px 0}
+.personal-form h3 {font-size:17px;font-weight:500}
+.personal-row {border:1px solid var(--border);border-radius:12px;padding:9px;margin-top:8px}
+.personal-row .result-item {border:0}
+.personal-search {min-width:0;flex:1;padding:9px;border:1px solid var(--border);border-radius:10px}
+.personal-tag {display:inline-block;margin-left:8px;color:var(--primary);font-size:11px;font-weight:500}
+.personal-card .status-actions {margin:10px 0}
+.account-card {max-width:620px}
+@media(max-width:560px){.topbar .top-actions{gap:4px}.topbar .ui-button{padding:9px}.personal-heading{align-items:flex-start}}
+@media print{.personal-card{display:none!important}}
