@@ -12,7 +12,7 @@ export type TrainingProps={state:StudyState;sections:Section[];scope?:string;sav
 const practice=['liveCoding','systemDesign','codeReview'];
 const statuses:[TopicStatus,string][]=[['weak','Нужно повторить'],['learning','Не до конца'],['known','Знаю']];
 const names=(sections:Section[],id:string)=>sections.find(s=>s.id===id)?.label||id;
-export function History({state,kind}:{state:StudyState;kind?:string}){const rows=state.history.filter(h=>!kind||h.kind===kind).slice().reverse();return <>{rows.length?rows.map((h,i)=><div className="history-row" key={i}><span>{h.kind} · {h.topic}</span><small>{h.result}</small></div>):<p className="muted-text">Пока нет завершённых тренировок.</p>}</>;}
+export function History({state,kind}:{state:StudyState;kind?:string}){const rows=state.history.filter(h=>!kind||h.kind===kind).slice().reverse();return <>{rows.length?rows.map((h,i)=><div className="history-row" key={i}><span>{h.kind} · {h.topic}</span><small>{h.result}{h.at?' · '+new Date(h.at).toLocaleDateString('ru-RU'):''}</small></div>):<p className="muted-text">Пока нет завершённых тренировок.</p>}</>;}
 function Select({label,value,onChange,options}:{label:string;value:string;onChange:(s:string)=>void;options:[string,string][]}){return <label className="field-new">{label}<select value={value} onChange={e=>onChange(e.target.value)}>{options.map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>;}
 const amounts=(a:number[]):[string,string][]=>a.map(n=>[String(n),String(n)]);
 export function Quiz({state,sections,scope:initial,save}:TrainingProps){

@@ -37,7 +37,7 @@ export default function QuestionReader({section,state,questionId,onPatch,onRead}
   useEffect(()=>{
     if(!questionId)return;
     if(!section.items.some(q=>q.id===questionId))return;
-    setFilter('all');setChapter('');setLocalQuery('');setOpened(prev=>new Set([...prev,questionId]));
+    setFilter('all');setChapter('');setLocalQuery('');setOpened(prev=>new Set([...prev,questionId]));onRead(questionId);
     const timer=setTimeout(()=>document.getElementById('question-'+questionId)?.scrollIntoView({block:'start'}),70);
     return ()=>clearTimeout(timer);
   },[questionId,section]);
