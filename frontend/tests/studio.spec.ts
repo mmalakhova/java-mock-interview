@@ -54,3 +54,29 @@ test('mock, simulations and journal',async({page})=>{
  expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!)[0].title,notebook)).toBe('Обновлённая задача');
  expect(errors).toEqual([]);
 });
+
+test('dashboard contrast, distinct groups and responsive brand',async({page})=>{
+ await page.goto('/');
+ const cta=page.getByRole('link',{name:'Начать тренировку',exact:true});
+ const group=page.getByRole('region',{name:'Теория',exact:true});
+ await expect(group.locator('.section-card')).toHaveCount(9);
+ await expect(page.getByRole('region',{name:'Практика',exact:true}).locator('.section-card')).toHaveCount(3);
+ await expect(page.locator('.brand img')).toHaveCSS('border-top-width','0px');
+ const contrast=()=>cta.evaluate(el=>{
+  const style=getComputedStyle(el);
+  const lum=(s:string)=>{const a=s.match(/[\d.]+/g)!.slice(0,3).map(n=>Number(n)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*a[0]+.7152*a[1]+.0722*a[2];};
+  const a=lum(style.color),b=lum(style.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+ });
+ expect(await contrast()).toBeGreaterThanOrEqual(4.5);
+ await cta.hover();expect(await contrast()).toBeGreaterThanOrEqual(4.5);
+ await page.getByRole('button',{name:'Переключить тему'}).click();
+ await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+ expect(await contrast()).toBeGreaterThanOrEqual(4.5);
+ await cta.hover();expect(await contrast()).toBeGreaterThanOrEqual(4.5);
+ for(const width of [390,768,1024,1440]){
+   await page.setViewportSize({width,height:900});
+   await expect(cta).toBeVisible();
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+ }
+ await cta.click();await expect(page.getByRole('heading',{name:'Настрой тренировку'})).toBeVisible();
+});

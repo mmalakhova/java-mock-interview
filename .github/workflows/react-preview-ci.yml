@@ -1,7 +1,7 @@
 name: React migration CI
 on:
   push:
-    branches: [feature/react-migration]
+    branches: [main, feature/react-migration]
     paths: ['frontend/**', 'index.html', 'assets/**', '.github/workflows/react-preview-ci.yml']
   pull_request:
     paths: ['frontend/**', 'index.html', 'assets/**', '.github/workflows/react-preview-ci.yml']
