@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
-import banks from '../src/generated/banks.json';
+import {readFileSync} from 'node:fs';
+const banks=JSON.parse(readFileSync(new URL('../src/generated/banks.json',import.meta.url),'utf8'));
 const key='java-middle-study-v2',notebook='java-middle-mock-interview-notebook-v1';
 test('theory, progress, search, backup and mobile',async({page})=>{
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
