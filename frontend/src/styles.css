@@ -317,3 +317,101 @@ footer { font-size:12px; color:var(--subtle); padding:10px 0; } footer a { text-
 .moderation-row,.moderation-event{padding:14px;border:1px solid var(--border);border-radius:12px;margin:12px 0;overflow-wrap:anywhere}
 .moderation-answer,.moderation-note{padding:10px;background:var(--background);border:1px solid var(--border);border-radius:8px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .moderation-event{display:grid;gap:5px}
+
+
+/* Account workspace: scoped spacing and responsive layout, without changing the reader. */
+.account-surface {
+  --account-space:16px;
+  --account-inset:24px;
+  display:grid;
+  align-content:start;
+  gap:var(--account-space);
+  min-width:0;
+  padding:var(--account-inset);
+  overflow-wrap:anywhere;
+}
+.account-surface h2 { margin:0; font-size:clamp(21px,2.1vw,25px); line-height:1.3; }
+.account-surface h3 { margin:0; font-size:16px; font-weight:550; line-height:1.5; }
+.account-surface p { margin:0; line-height:1.65; }
+.account-surface .muted-text { font-size:14px; }
+.account-surface .account-title { margin:0; gap:10px; flex-wrap:nowrap; align-items:center; }
+.account-surface .account-title svg { flex-shrink:0; }
+.account-surface .account-title h2 { min-width:0; }
+.account-surface form { display:grid; gap:16px; min-width:0; }
+.account-surface .field-new { margin:0; gap:8px; font-size:13px; font-weight:500; line-height:1.5; }
+.account-surface .field-new :is(input,select,textarea),.account-surface .personal-search {
+  min-height:44px;
+  padding:11px 13px;
+  font-size:14px;
+  font-weight:400;
+  line-height:1.5;
+  background:var(--background);
+  color:var(--foreground);
+}
+.account-surface .field-new textarea { min-height:88px; }
+.account-surface .form-grid-new { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:0; align-items:start; }
+.account-surface .status-actions,.account-surface .filter-list { margin:0; gap:10px; align-items:center; }
+.account-surface .ui-button,.account-surface .filter-list button { min-height:42px; padding:10px 15px; max-width:100%; white-space:normal; }
+.account-surface .ui-button { justify-content:center; }
+.account-surface form > .ui-button { justify-self:start; }
+.account-surface .notice { margin:0; padding:12px 14px; }
+.account-surface .cloud-note { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0; padding:10px 12px; background:var(--muted); border-radius:10px; font-size:13px; color:var(--primary); }
+.account-surface .profile-email { color:var(--subtle); font-size:14px; }
+.profile-card > form { padding-top:16px; border-top:1px solid var(--border); }
+.profile-card > .muted-text { border-top:1px solid var(--border); padding-top:14px; }
+.profile-progress { gap:0; }
+.profile-progress h2 { margin-bottom:8px; }
+.profile-progress .reader-progress {
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) minmax(70px,1.3fr) 64px;
+  gap:16px;
+  align-items:center;
+  margin:0;
+  padding:13px 0;
+  border-bottom:1px solid var(--border);
+}
+.profile-progress .reader-progress:last-child { border-bottom:0; padding-bottom:0; }
+.profile-progress .reader-progress span:first-child { font-size:14px; color:var(--foreground); min-width:0; }
+.profile-progress .reader-progress span:last-child { text-align:right; font-size:12px; font-variant-numeric:tabular-nums; }
+.profile-progress progress { height:7px; min-width:0; }
+.account-surface .personal-heading { margin:0; gap:14px; align-items:center; }
+.account-surface .personal-heading > div { min-width:0; display:grid; gap:6px; }
+.account-surface .personal-form { margin:0; padding:18px; gap:16px; }
+.account-surface .personal-search { flex:1 1 200px; width:100%; }
+.account-surface .result-list { gap:12px; }
+.account-surface .result-list:empty { display:none; }
+.account-surface .personal-row { margin:0; padding:16px; display:grid; gap:14px; min-width:0; }
+.account-surface .personal-row .result-item { padding:0; gap:8px; }
+.account-surface .personal-row .result-item:hover { background:transparent; }
+.account-surface .personal-row .result-item strong { font-size:15px; line-height:1.5; }
+.account-surface .personal-row .result-item a { color:var(--primary); font-size:13px; text-decoration:underline; text-underline-offset:3px; justify-self:start; }
+.account-surface .personal-row .status-actions:not(:empty) { padding-top:12px; border-top:1px solid var(--border); }
+.account-surface .moderation-status { justify-self:start; align-self:center; padding:5px 10px; line-height:1.4; }
+.account-surface .moderation-status.published { color:#275f40; }
+.account-surface .moderation-status.pending,.account-surface .moderation-status.changes_requested { color:#79521e; }
+.account-surface .moderation-status.rejected { color:#8b2f48; }
+.account-surface .moderation-counts { margin:0; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr)); }
+.account-surface .moderation-stat { min-width:0; padding:14px; gap:6px; align-content:start; }
+.account-surface .moderation-stat strong { line-height:1.2; font-variant-numeric:tabular-nums; }
+.account-surface .moderation-stat span { line-height:1.5; }
+.account-surface .moderation-row { display:grid; gap:14px; margin:0; padding:20px; min-width:0; }
+.account-surface .moderation-row .personal-heading { gap:10px; justify-content:space-between; }
+.account-surface .moderation-row .personal-heading small { color:var(--subtle); }
+.account-surface .moderation-answer,.account-surface .moderation-note { margin:0; padding:14px; line-height:1.65; font-size:14px; min-width:0; }
+.account-surface .moderation-row .status-actions { border-top:1px solid var(--border); padding-top:14px; }
+.account-surface .moderation-event { margin:0; padding:16px; gap:8px; }
+.account-surface .moderation-event small { color:var(--subtle); }
+.account-surface .moderation-event strong { font-weight:550; }
+@media(max-width:560px) {
+  .account-surface { --account-inset:16px; --account-space:14px; }
+  .account-surface .form-grid-new { grid-template-columns:minmax(0,1fr); gap:14px; }
+  .account-surface .personal-form,.account-surface .personal-row,.account-surface .moderation-row,.account-surface .moderation-event { padding:14px; }
+  .account-surface .personal-heading { align-items:flex-start; }
+  .account-surface .personal-heading > .ui-button { width:100%; }
+  .account-surface .moderation-counts { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .account-surface .moderation-stat { padding:12px; }
+  .account-surface .status-actions > .ui-button { flex:1 1 125px; }
+  .profile-progress .reader-progress { grid-template-columns:minmax(0,1fr) 58px; gap:8px 12px; padding:12px 0; }
+  .profile-progress .reader-progress progress { grid-row:2; grid-column:1 / -1; }
+  .profile-progress .reader-progress span:last-child { grid-column:2; grid-row:1; }
+}

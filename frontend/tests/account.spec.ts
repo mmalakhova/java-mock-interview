@@ -70,7 +70,15 @@ test('shared question CRUD, safe text and private cloud progress (mock API)',asy
  const rows:Row[]=[];await mockApi(context,rows);
  await page.addInitScript(()=>{if(!localStorage.getItem('java-middle-study-v2'))localStorage.setItem('java-middle-study-v2',JSON.stringify({version:2,topics:{'core-1':{note:'guest note'}},history:[],quiz:{},flash:{}}));});
  await login(page,0);
+ await expect(page.locator('.profile-card')).toHaveCSS('gap','16px');
+ await expect(page.locator('.profile-card')).toHaveCSS('padding-top','24px');
  await page.getByRole('button',{name:'Добавить вопрос',exact:true}).click();
+ await expect(page.locator('.personal-form')).toHaveCSS('gap','16px');
+ await page.setViewportSize({width:390,height:844});
+ await expect(page.locator('.profile-card')).toHaveCSS('padding-top','16px');
+ await expect(page.locator('.personal-form .form-grid-new')).toHaveCSS('gap','14px');
+ expect(await page.locator('.personal-form').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await page.setViewportSize({width:1280,height:720});
  await page.getByLabel('Раздел вопроса').selectOption('mq');
  await page.getByLabel('Вопрос *',{exact:true}).fill('Мой уникальный вопрос про offset');
  await page.getByRole('button',{name:'Отправить на модерацию',exact:true}).click();
@@ -85,6 +93,12 @@ test('shared question CRUD, safe text and private cloud progress (mock API)',asy
   await mockApi(modContext,rows);const mod=await modContext.newPage();await login(mod,2);
   await mod.getByRole('link',{name:'Админка · Модерация'}).click();
   await expect(mod.getByRole('heading',{name:'Модерация вопросов'})).toBeVisible();
+  await expect(mod.locator('.moderation-card')).toHaveCSS('gap','16px');
+  await expect(mod.locator('.moderation-row')).toHaveCSS('padding-top','20px');
+  await mod.setViewportSize({width:390,height:844});
+  await expect(mod.locator('.moderation-row')).toHaveCSS('padding-top','14px');
+  expect(await mod.locator('.moderation-row').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await mod.setViewportSize({width:1280,height:720});
   await mod.getByRole('button',{name:'Одобрить',exact:true}).click();
   await expect(mod.getByText('Статус изменён: Опубликован',{exact:true})).toBeVisible();
  }finally{await modContext.close();}
