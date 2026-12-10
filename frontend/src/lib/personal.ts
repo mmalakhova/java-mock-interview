@@ -3,7 +3,9 @@ import DOMPurify from 'dompurify';
 import {supabase} from './supabase';
 import type {Question} from '@/types';
 export type PersonalDraft={section:string;title:string;answer:string;company:string;difficulty:string;chapter:string};
-export type PersonalRow=PersonalDraft&{id:string;author_id:string|null;source:'original'|'community';status:string;position:number;created_at:string;updated_at:string};
+export type PersonalRow=PersonalDraft&{id:string;author_id:string|null;source:'original'|'community';status:QuestionStatus;moderation_note:string;position:number;created_at:string;updated_at:string};
+export type QuestionStatus='pending'|'published'|'changes_requested'|'rejected'|'archived';
+export const statusLabels:Record<QuestionStatus,string>={pending:'На модерации',published:'Опубликован',changes_requested:'На доработке',rejected:'Отклонён',archived:'В архиве'};
 export const difficultyOptions=['Не отмечена','Junior','Middle','Middle+','Senior'];
 export const personalId=(id:string)=>id;
 const escapeHtml=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
@@ -12,7 +14,7 @@ export function toQuestion(row:PersonalRow):Question {
   const parsed=new DOMParser().parseFromString(html,'text/html');
   return {id:row.id,section:row.section,title:row.title,chapter:row.chapter,text:[parsed.body.textContent,row.company,row.difficulty].join(' '),html,personal:row.source==='community'};
 }
-const fields='id,author_id,section,title,answer,company,difficulty,chapter,position,source,status,created_at,updated_at';
+export const fields='id,author_id,section,title,answer,company,difficulty,chapter,position,source,status,moderation_note,created_at,updated_at';
 export function usePersonal(owner?:string){
   const [rows,setRows]=useState<PersonalRow[]>([]),[loading,setLoading]=useState(!!supabase),[error,setError]=useState('');
   const request=useRef(0);
@@ -22,16 +24,16 @@ export function usePersonal(owner?:string){
     try{
       const data:PersonalRow[]=[];
       for(let offset=0;;offset+=500){
-        const result=await supabase.from('questions').select(fields).eq('status','published').order('position').order('id').range(offset,offset+499);
+        const result=await supabase.from('questions').select(fields).or(owner?'status.eq.published,author_id.eq.'+owner:'status.eq.published').order('position').order('id').range(offset,offset+499);
         if(result.error)throw result.error;
         const batch=(result.data||[]) as PersonalRow[];
-        data.push(...batch);
+        data.push(...batch.filter(r=>r.status==='published'||r.author_id===owner));
         if(batch.length<500)break;
       }
       if(seq===request.current)setRows(data);
     }catch(e){if(seq===request.current)setError('Не удалось загрузить общий каталог: '+message(e));}
     finally{if(seq===request.current)setLoading(false);}
-  },[]);
+  },[owner]);
   useEffect(()=>{
     if(!supabase)return;
     void refresh();

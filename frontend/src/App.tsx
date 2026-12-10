@@ -17,12 +17,13 @@ import {UserRound} from 'lucide-react';
 import {supabase} from '@/lib/supabase';
 import {useCloudStudy} from '@/lib/cloudStudy';
 import {useTrainingBanks} from '@/lib/trainingBanks';
+import Moderation,{useModerator} from '@/components/Moderation';
 
 const baseSections: Section[] = catalog;
 const practice = new Set(['liveCoding','systemDesign','codeReview']);
 const topicIcons = {core:Braces,concurrency:Workflow,spring:Code2,data:Database,buildtest:FlaskConical,mq:Network,net:Globe,devops:Terminal,high:Server,liveCoding:Code2,systemDesign:LayoutDashboard,codeReview:GitPullRequest};
 const tools = [['mock','Режим интервью'],['test','Тесты'],['review','Повторение'],['cards','Карточки'],['labs','Симуляторы'],['settings','Настройки и история'],['account','Личный кабинет'],['myQuestions','Мои публикации']];
-const allIds = new Set([...baseSections.map(s=>s.id),...tools.map(t=>t[0]),'home']);
+const allIds = new Set([...baseSections.map(s=>s.id),...tools.map(t=>t[0]),'home','moderation']);
 function readRoute(){const p=new URLSearchParams(location.hash.slice(1));const section=p.get('section')||'home';return {section:allIds.has(section)?section:'home',question:p.get('question')||undefined,scope:p.get('scope')||undefined};}
 const routeTo=(section:string,question?:string)=>sectionUrl(section,question);
 const normalize = (s:string) => s.toLowerCase().replace(/ё/g,'е').trim();
@@ -34,8 +35,9 @@ export default function App(){
 function Studio({account}:{account:AccountState}) {
   const owner=account.session?.user.id;
   const cloud=usePersonal(owner);
+  const moderator=useModerator(owner);
   const training=useTrainingBanks();
-  const sections=useMemo(()=>baseSections.map(s=>({...s,items:supabase?cloud.rows.filter(r=>r.section===s.id).map(toQuestion):s.items})),[cloud.rows]);
+  const sections=useMemo(()=>baseSections.map(s=>({...s,items:supabase?cloud.rows.filter(r=>r.status==='published'&&r.section===s.id).map(toQuestion):s.items})),[cloud.rows]);
   const questions=useMemo(()=>sections.flatMap(s=>s.items),[sections]);
   const [snapshot,setSnapshot] = useState(()=>readStudy(owner));
   const progress=useCloudStudy(owner);
@@ -100,7 +102,7 @@ function Studio({account}:{account:AccountState}) {
           <button type="button" className={"nav-link"+(route.section==="home"?" current":"")} onClick={navigateHome}><span>Обзор подготовки</span><Coffee size={16}/></button>
           <div className="sidebar-group theory"><h2 className="nav-heading"><BookOpen size={15}/>Теория</h2>{sections.filter(s=>!practice.has(s.id)).map(navSection)}</div>
           <div className="sidebar-group practice"><h2 className="nav-heading"><PenLine size={15}/>Практика</h2>{sections.filter(s=>practice.has(s.id)).map(navSection)}</div>
-          <div className="sidebar-group training"><h2 className="nav-heading"><ClipboardList size={15}/>Тренировки и данные</h2>{tools.map(([id,label])=><a key={id} className={"nav-link"+(route.section===id?" current":"")} aria-current={route.section===id?"page":undefined} href={sectionUrl(id)} onClick={closeMenu}>{label}</a>)}</div>
+          <div className="sidebar-group training"><h2 className="nav-heading"><ClipboardList size={15}/>Тренировки и данные</h2>{(moderator.allowed?[...tools,['moderation','Админка · Модерация']]:tools).map(([id,label])=><a key={id} className={"nav-link"+(route.section===id?" current":"")} aria-current={route.section===id?"page":undefined} href={sectionUrl(id)} onClick={closeMenu}>{label}</a>)}</div>
         </nav>
       </aside>
       <main className="main-new">
@@ -110,7 +112,7 @@ function Studio({account}:{account:AccountState}) {
         {cloud.error&&<Card><p role="alert">{cloud.error}</p><Button variant="outline" onClick={()=>void cloud.refresh()}>Повторить загрузку каталога</Button></Card>}
         {owner&&<div className="cloud-note" role="status">{progress.error||(!progress.ready?'Загрузка прогресса…':progress.pending?'Сохранение в облаке: '+progress.pending:'Прогресс синхронизирован')}{progress.error&&<Button variant="outline" onClick={()=>void progress.refresh()}>Повторить синхронизацию</Button>}</div>}
         {!owner&&!available&&<p role="status" className="notice">Не удалось прочитать сохранённый прогресс.</p>}
-        {words.length>0?<Card><h2>Результаты поиска · {matches.length}</h2><div className="result-list">{matches.map(q=><a key={q.id} className="result-item" href={routeTo(q.section,q.id)} onClick={closeMenu}><small>{sections.find(s=>s.id===q.section)?.label}</small><strong>{q.title}</strong><span>{q.text.slice(0,180)}{q.text.length>180?'…':''}</span></a>)}{matches.length===0&&<p className="muted-text">Ничего не найдено.</p>}</div></Card>:selected?<><PersonalQuestions key={'personal-'+selected.id} sections={sections} cloud={cloud} owner={owner} section={selected.id}/><QuestionReader key={'reader-'+selected.id} section={selected} state={state} questionId={route.question} onPatch={onPatch} onRead={onRead}/>{practice.has(selected.id)&&<Notebook key={'notebook-'+selected.id} section={selected.id} owner={owner}/>}</>:route.section==="review"?<Review state={state} sections={sections} save={save}/>:route.section==="account"?<Account account={account} sections={sections} cloud={cloud} state={state}/>:route.section==="myQuestions"?<PersonalQuestions sections={sections} cloud={cloud} owner={owner}/>:route.section==="settings"?<Settings state={state} reload={reload} save={save} owner={owner}/>:route.section==="home"?<>
+        {words.length>0?<Card><h2>Результаты поиска · {matches.length}</h2><div className="result-list">{matches.map(q=><a key={q.id} className="result-item" href={routeTo(q.section,q.id)} onClick={closeMenu}><small>{sections.find(s=>s.id===q.section)?.label}</small><strong>{q.title}</strong><span>{q.text.slice(0,180)}{q.text.length>180?'…':''}</span></a>)}{matches.length===0&&<p className="muted-text">Ничего не найдено.</p>}</div></Card>:selected?<><PersonalQuestions key={'personal-'+selected.id} sections={sections} cloud={cloud} owner={owner} section={selected.id}/><QuestionReader key={'reader-'+selected.id} section={selected} state={state} questionId={route.question} onPatch={onPatch} onRead={onRead}/>{practice.has(selected.id)&&<Notebook key={'notebook-'+selected.id} section={selected.id} owner={owner}/>}</>:route.section==="review"?<Review state={state} sections={sections} save={save}/>:route.section==="account"?<Account account={account} sections={sections} cloud={cloud} state={state}/>:route.section==="myQuestions"?<PersonalQuestions sections={sections} cloud={cloud} owner={owner}/>:route.section==="moderation"?<Moderation allowed={moderator.allowed} loading={moderator.loading} sections={sections} onChanged={cloud.refresh}/>:route.section==="settings"?<Settings state={state} reload={reload} save={save} owner={owner}/>:route.section==="home"?<>
           <section className="hero-new"><div className="hero-copy"><p className="eyebrow"><Sparkles size={14}/>Твоя учебная студия</p><h1>Подготовка к Java-интервью</h1><p className="muted-text">Теория, практика и прогресс — в одном месте.</p><div className="hero-actions"><Button asChild><a href={sectionUrl('mock')}><Timer size={17}/>Начать тренировку</a></Button></div></div><div className="hero-art" aria-hidden="true"><img className="hero-offer" src="./assets/job-offer.webp" width="256" height="256" alt=""/></div></section>
           <div className="stat-grid-new">{[{label:'Вопросов и задач',value:totals.total,Icon:BookOpen},{label:'Знаю',value:totals.known,Icon:CheckCircle2},{label:'Нужно повторить',value:totals.weak,Icon:Layers3},{label:'Завершено сессий',value:state.history.length,Icon:History}].map(({label,value,Icon})=><Card key={label} className="stat-new"><Icon size={19}/><strong>{value}</strong><span>{label}</span></Card>)}</div>
           <div className="overview-new"><div className="study-overview"><div className="card-title"><h2>Учебные разделы</h2><span className="muted-text">{totals.known} из {totals.total} освоено</span></div>{renderGroup('theory','Теория','Вопросы, объяснения и внутренние механизмы')}{renderGroup('practice','Практика','Задачи, архитектура и разбор кода')}</div>
