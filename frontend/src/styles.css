@@ -254,20 +254,30 @@ footer { font-size:12px; color:var(--subtle); padding:10px 0; } footer a { text-
 }
 
 
-/* Compact, theme-aware sidebar scrollbar */
+/* Keep the scrollbar inside the rounded sidebar, not on its outer edge. */
 :root { --sidebar-scroll-thumb:#cfadbf; --sidebar-scroll-hover:#a66b89; }
 :root[data-theme=dark] { --sidebar-scroll-thumb:#815c74; --sidebar-scroll-hover:#b887a4; }
-.sidebar {
+.sidebar { overflow:hidden; }
+.sidebar > nav {
+  min-width:0;
   overflow-x:hidden;
   overflow-y:auto;
+  padding-inline-end:6px;
   scrollbar-width:thin;
   scrollbar-color:var(--sidebar-scroll-thumb) transparent;
 }
-.sidebar::-webkit-scrollbar { width:6px; height:6px; }
-.sidebar::-webkit-scrollbar-track { background:transparent; margin-block:12px; }
-.sidebar::-webkit-scrollbar-thumb { background:var(--sidebar-scroll-thumb); border-radius:999px; }
-.sidebar::-webkit-scrollbar-thumb:hover { background:var(--sidebar-scroll-hover); }
-.sidebar::-webkit-scrollbar-button { display:none; width:0; height:0; }
+.sidebar > nav::-webkit-scrollbar { width:6px; height:6px; }
+.sidebar > nav::-webkit-scrollbar-track { background:transparent; }
+.sidebar > nav::-webkit-scrollbar-thumb { background:var(--sidebar-scroll-thumb); border-radius:999px; }
+.sidebar > nav::-webkit-scrollbar-thumb:hover { background:var(--sidebar-scroll-hover); }
+.sidebar > nav::-webkit-scrollbar-button { display:none; width:0; height:0; }
+@media (min-width:851px) {
+  /* Outer height minus 12px padding on each side and two 1px borders. */
+  .sidebar > nav { max-height:calc(100vh - 58px); overscroll-behavior-y:contain; }
+}
+@media (max-width:850px) {
+  .sidebar > nav { max-height:none; overflow:visible; padding-inline-end:0; }
+}
 @media (forced-colors:active) {
-  .sidebar { scrollbar-color:auto; }
+  .sidebar > nav { scrollbar-color:auto; }
 }

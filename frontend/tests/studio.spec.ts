@@ -80,3 +80,26 @@ test('dashboard contrast, distinct groups and responsive brand',async({page})=>{
  }
  await cta.click();await expect(page.getByRole('heading',{name:'Настрой тренировку'})).toBeVisible();
 });
+
+test('sidebar scrollbar is inset within the rounded card',async({page})=>{
+  await page.setViewportSize({width:1280,height:550});
+  await page.goto('/');
+  const sidebar=page.locator('.sidebar');
+  const nav=sidebar.locator('nav');
+  await expect(sidebar).toHaveCSS('overflow-y','hidden');
+  await expect(nav).toHaveCSS('overflow-y','auto');
+  const geometry=await nav.evaluate(el=>{
+    const inner=el.getBoundingClientRect(),outer=el.parentElement!.getBoundingClientRect();
+    el.scrollTop=el.scrollHeight;
+    return {top:inner.top-outer.top,right:outer.right-inner.right,bottom:outer.bottom-inner.bottom,scrollTop:el.scrollTop,overflow:el.scrollHeight-el.clientHeight};
+  });
+  expect(geometry.top).toBeGreaterThanOrEqual(12);
+  expect(geometry.right).toBeGreaterThanOrEqual(12);
+  expect(geometry.bottom).toBeGreaterThanOrEqual(12);
+  expect(geometry.overflow).toBeGreaterThan(0);
+  expect(geometry.scrollTop).toBeGreaterThan(0);
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole('button',{name:'Меню разделов'}).click();
+  await expect(nav).toHaveCSS('overflow-y','visible');
+  await expect(nav).toHaveCSS('max-height','none');
+});
