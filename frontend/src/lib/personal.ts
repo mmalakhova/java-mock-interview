@@ -47,6 +47,7 @@ export function usePersonal(owner?:string){
     if(!result.data)throw Error('Запись была изменена на другом устройстве. Обнови список.');
     const row=result.data as PersonalRow;
     if(row.user_id!==owner)throw Error('Ошибка владельца записи.');
+    setRows(prev=>[...prev.filter(r=>r.id!==row.id),row].sort((a,b)=>a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id)));
     await refresh();
     return row;
   }
@@ -55,6 +56,7 @@ export function usePersonal(owner?:string){
     const result=await supabase.from('personal_questions').delete().eq('id',row.id).eq('user_id',owner).eq('updated_at',row.updated_at).select('id').maybeSingle();
     if(result.error)throw result.error;
     if(!result.data)throw Error('Запись уже удалена или изменена на другом устройстве.');
+    setRows(prev=>prev.filter(r=>r.id!==row.id));
     await refresh();
   }
   return {rows,loading,error,refresh,save,remove};
