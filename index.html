@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Java Interview Studio 2.2 — подготовка к Middle</title>
+<title>Java Interview Studio — подготовка к Middle</title>
 <link rel="icon" type="image/png" sizes="64x64" href="assets/rose-icon.png">
 <meta name="theme-color" content="#fbf5f7">
 <style>
@@ -60,15 +60,15 @@ body{font:15px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif;scrollbar-colo
 </style>
 <link rel="stylesheet" href="assets/rose-theme.css">
 <header><div class="brand"><img class="brandmark" src="assets/rose-icon.png" width="64" height="64" alt=""><div><h1>Java Interview Studio</h1><p>Твой личный кабинет подготовки · Middle / Middle+</p></div></div><div class="head-actions"><button class="vbtn menu-toggle" id="menuBtn" aria-expanded="false">☰ Темы</button><button class="vbtn backup" onclick="jumpToTab('settings')">Данные</button><button class="vbtn" id="themeBtn">☾ Тёмная</button></div></header>
-<div class="layout"><aside><b>РАЗДЕЛЫ</b><nav class="nav">
-<div class="nav-group nav-overview"><div class="nav-heading">НАЧАЛО</div><button class="active" data-tab="home">Обзор подготовки</button></div>
-<div class="nav-group"><div class="nav-heading">ТЕОРЕТИЧЕСКАЯ ПОДГОТОВКА</div>
+<div class="layout"><aside><b>Разделы</b><nav class="nav">
+<div class="nav-group nav-overview"><div class="nav-heading">Начало</div><button class="active" data-tab="home">Обзор подготовки</button></div>
+<div class="nav-group"><div class="nav-heading">Теоретическая подготовка</div>
 <button data-tab="core">Java Core</button><button data-tab="concurrency">Многопоточность</button><button data-tab="spring">Spring</button><button data-tab="data">БД / Hibernate / JPA</button><button data-tab="buildtest">Maven / Gradle / тестирование</button><button data-tab="mq">Kafka / RabbitMQ</button><button data-tab="net">Сетевые протоколы</button><button data-tab="devops">CI/CD и Kubernetes</button><button data-tab="high">HighLoad / HA</button>
 </div>
-<div class="nav-group practice-nav-group"><div class="nav-heading">ПРАКТИЧЕСКАЯ ПОДГОТОВКА</div>
+<div class="nav-group practice-nav-group"><div class="nav-heading">Практическая подготовка</div>
 <button data-tab="liveCoding">Live Coding</button><button data-tab="systemDesign">System Design</button><button data-tab="codeReview">Code Review</button>
 </div>
-<div class="nav-group tools-nav-group"><div class="nav-heading">ТРЕНИРОВКИ</div><button data-tab="mock">Режим интервью</button><button data-tab="test">Тесты</button><button data-tab="review">Повторение</button><button data-tab="cards">Карточки</button><button data-tab="labs">Симуляторы</button></div><div class="nav-group"><div class="nav-heading">МОИ ДАННЫЕ</div><button data-tab="settings">Настройки и история</button></div>
+<div class="nav-group tools-nav-group"><div class="nav-heading">Тренировки</div><button data-tab="mock">Режим интервью</button><button data-tab="test">Тесты</button><button data-tab="review">Повторение</button><button data-tab="cards">Карточки</button><button data-tab="labs">Симуляторы</button></div><div class="nav-group"><div class="nav-heading">Мои данные</div><button data-tab="settings">Настройки и история</button></div>
 </nav>
 <p class="muted" style="font-size:12px">Освоено по самооценке</p><div class="progress"><span id="bar"></span></div><small id="count" class="muted">0</small></aside>
 <main><div class="toolbar"><input id="search" type="search" placeholder="Поиск по всему конспекту… (Ctrl + K)" aria-label="Поиск по всему конспекту"><button class="action" id="open">Раскрыть всё</button><button class="action" id="close">Свернуть всё</button><button class="action" id="printBtn">Печать / PDF</button></div>
@@ -92,7 +92,7 @@ body{font:15px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif;scrollbar-colo
     </div>
   </div>
 </div>
-<div class="intro"><h2>Как использовать конспект</h2><p class="muted">В теоретическом блоке сначала отвечай на вопрос самостоятельно, затем сверяйся с объяснением. В практическом блоке выполняй задание как на реальном интервью и только после попытки открывай подсказки или разбор.</p><ol><li>Java Core — контракты объектов, коллекции, строки, исключения, Stream API и JVM.</li><li>Многопоточность — JMM, happens-before, volatile, locks, pools, CompletableFuture.</li><li>Spring — IoC/DI, контекст, AOP, транзакции, MVC и Security.</li><li>БД и ORM — SQL, индексы, ACID, блокировки, Hibernate, JPA, N+1.</li><li>Брокеры, сети, CI/CD, Docker/Kubernetes и HighLoad.</li></ol><b>Структура хорошего теоретического ответа:</b> что это → как работает → зачем нужно → пример → ограничения.</div><div class="intro"><b>Совет для Middle:</b> особенно тренируй ситуационные вопросы: что произойдет при падении Consumer, потере брокера, сетевом таймауте или неудачном деплое.</div><div class="intro"><b>Как собран материал:</b> частотные темы сверены с sobes.tech, а дополнительные ситуации взяты из открытых mock-интервью на YouTube. Вопросы сайта — пользовательские записи, не официальные программы компаний; AI-ответы сайта использованы как ориентир, а не как единственный технический источник.</div></section>
+</section>
 <section class="panel" id="core">
 <div class="intro"><h2>Java Core и Collections</h2><p class="muted">Контракты объектов, коллекции, строки, generics, Stream API и JVM.</p></div>
 <div class="topic"><details><summary>1. Java передаёт аргументы по значению или по ссылке?</summary><div class="answer"><p>В Java аргументы <b>всегда передаются по значению</b>. Для примитивного типа копируется значение; для ссылочного — копируется значение ссылки. Поэтому метод может изменить поля переданного объекта, но не может переназначить копию ссылки так, чтобы переменная вызывающего кода указывала на другой объект.</p><pre><code>void rename(User user) { user.setName("Alex"); } // меняется тот же объект
