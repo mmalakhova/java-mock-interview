@@ -10,7 +10,7 @@ test('theory, progress, search, backup and mobile',async({page})=>{
  await page.getByLabel('Личная заметка').first().fill('Новая заметка');
  await page.getByRole('button',{name:'В избранное',exact:true}).first().click();
  await page.getByRole('link',{name:'Тесты',exact:true}).click();
- await page.getByLabel('Тема',{exact:true}).selectOption('wrong');
+ await page.getByRole('combobox',{name:'Тема',exact:true}).selectOption('wrong');
  await page.getByRole('button',{name:'Начать тест'}).click();
  const x=banks.quiz[0];
  await page.getByRole('button',{name:x.q[1][x.q[2] as number] as string,exact:true}).click();
@@ -42,7 +42,7 @@ test('mock, simulations and journal',async({page})=>{
  await expect(page.getByRole('heading',{name:'Тренировка завершена'})).toBeVisible();
  await page.getByRole('link',{name:'Симуляторы',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Kafka · ISR и acks'})).toBeVisible();
- await page.getByLabel('ISR',{exact:true}).selectOption('1');await expect(page.getByText('Запись отклонена: ISR < min.insync.replicas.',{exact:true})).toBeVisible();
+ await page.getByRole('combobox',{name:'ISR',exact:true}).selectOption('1');await expect(page.getByText('Запись отклонена: ISR < min.insync.replicas.',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Доставить',exact:true}).click();await expect(page.getByText('Свободный credit: 2',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'ACK 1',exact:true}).click();await expect(page.getByText('Свободный credit: 3',{exact:true})).toBeVisible();
  await page.goto('/#section=liveCoding');
