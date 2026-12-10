@@ -50,6 +50,7 @@ begin
  if new.source<>'community' then return new; end if;
  new.title:=btrim(new.title);
  new.company:=btrim(new.company);
+ if new.chapter<>'' and (new.section<>'mq' or not exists(select 1 from public.questions where source='original' and section=new.section and chapter=new.chapter)) then raise exception 'Недопустимая глава раздела'; end if;
  normalized:=public.normalized_question_title(new.title);
  if char_length(normalized)<1 then raise exception 'Укажи формулировку вопроса'; end if;
  -- Serialize identical titles in the same section, including concurrent submissions.

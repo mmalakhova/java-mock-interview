@@ -1,9 +1,9 @@
 import {test,expect} from '@playwright/test';
 import type {BrowserContext,Page} from '@playwright/test';
 test.skip(process.env.TEST_CLOUD!=='1','Requires fake cloud build');
-const owners=['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222'];
+const owners=['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333'];
 const questionId='community-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-type Row={id:string;author_id:string|null;section:string;title:string;answer:string;company:string;difficulty:string;chapter:string;source:string;status:string;position:number;created_at:string;updated_at:string};
+type Row={id:string;author_id:string|null;section:string;title:string;answer:string;company:string;difficulty:string;chapter:string;source:string;status:string;moderation_note:string;position:number;created_at:string;updated_at:string};
 const progress=new Map<string,any>();
 const applied=new Set<string>();
 const empty=()=>({version:2,topics:{},quiz:{},flash:{},history:[],last:null,theme:'light'});
@@ -18,10 +18,19 @@ async function mockApi(context:BrowserContext,rows:Row[]){
   const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS','content-type':'application/json'};
   const reply=(data:unknown,status=200)=>route.fulfill({status,headers,body:JSON.stringify(data)});
   if(method==='OPTIONS')return route.fulfill({status:204,headers});
-  if(u.pathname==='/auth/v1/token'){const body=req.postDataJSON();return reply(session(String(body.email).includes('test1')?1:0));}
+  if(u.pathname==='/auth/v1/token'){const body=req.postDataJSON();return reply(session(String(body.email).includes('test2')?2:String(body.email).includes('test1')?1:0));}
   if(u.pathname==='/auth/v1/logout')return route.fulfill({status:204,headers});
   const authorization=req.headers().authorization||'';
   const owner=(()=>{try{return JSON.parse(Buffer.from(authorization.split('.')[1],'base64url').toString()).sub;}catch{return '';}})();
+  if(u.pathname==='/rest/v1/rpc/is_question_moderator')return reply(owner===owners[2]);
+  if(u.pathname==='/rest/v1/question_moderation_events')return reply([]);
+  if(u.pathname==='/rest/v1/rpc/review_question'){
+    if(owner!==owners[2])return reply({message:'Forbidden'},403);
+    const b=req.postDataJSON(),row=rows.find(r=>r.id===b.p_id);
+    if(!row)return reply({message:'Missing'},404);
+    Object.assign(row,{status:b.p_status,moderation_note:b.p_status==='published'?'':b.p_note,updated_at:new Date().toISOString()});
+    return reply(row);
+  }
   if(u.pathname==='/rest/v1/study_banks')return reply({payload:{quiz:[],cards:[],mqFlashStart:0}});
   if(u.pathname==='/rest/v1/study_progress'){
     const value=progress.get(owner);
@@ -47,10 +56,10 @@ async function mockApi(context:BrowserContext,rows:Row[]){
   if(u.pathname==='/rest/v1/questions'){
    const id=u.searchParams.get('id')?.replace(/^eq\./,'');
    const own=rows.filter(r=>r.author_id===owner&&(!id||r.id===id));
-   if(method==='GET')return reply(rows.filter(r=>r.status==='published'));
+   if(method==='GET')return reply(rows.filter(r=>r.status==='published'||r.author_id===owner||owner===owners[2]));
    if(!owners.includes(owner))return reply({message:'Not authorized'},401);
-   if(method==='POST'){const body=req.postDataJSON();const now=new Date().toISOString();const row={...body,id:questionId,author_id:owner,source:'community',status:'published',position:100000,created_at:now,updated_at:now};rows.push(row);return reply([row],201);}
-   if(method==='PATCH'){if(!own.length)return reply([]);Object.assign(own[0],req.postDataJSON(),{updated_at:new Date().toISOString()});return reply(own);}
+   if(method==='POST'){const body=req.postDataJSON();const now=new Date().toISOString();const row={...body,id:questionId,author_id:owner,source:'community',status:'pending',moderation_note:'',position:100000,created_at:now,updated_at:now};rows.push(row);return reply([row],201);}
+   if(method==='PATCH'){if(!own.length)return reply([]);Object.assign(own[0],req.postDataJSON(),{status:'pending',moderation_note:'',updated_at:new Date().toISOString()});return reply(own);}
    if(method==='DELETE'){if(!own.length)return reply([]);rows.splice(rows.indexOf(own[0]),1);return reply([{id:own[0].id}]);}
   }
   return reply({message:'Unexpected mock endpoint '+u.pathname},400);
@@ -64,12 +73,23 @@ test('shared question CRUD, safe text and private cloud progress (mock API)',asy
  await page.getByRole('button',{name:'Добавить вопрос',exact:true}).click();
  await page.getByLabel('Раздел вопроса').selectOption('mq');
  await page.getByLabel('Вопрос *',{exact:true}).fill('Мой уникальный вопрос про offset');
- await page.getByRole('button',{name:'Сохранить вопрос',exact:true}).click();
- await expect(page.getByText('Вопрос опубликован в общем банке.',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Отправить на модерацию',exact:true}).click();
+ await expect(page.getByText('Вопрос отправлен на модерацию.',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Редактировать',exact:true}).click();
  await page.getByLabel('Ответ и объяснение').fill('<b>literal markup</b>\ncommitSync()');
- await page.getByRole('button',{name:'Сохранить вопрос',exact:true}).click();
- await page.getByRole('link',{name:/Мой уникальный вопрос про offset/}).click();
+ await page.getByRole('button',{name:'Отправить на модерацию',exact:true}).click();
+ await expect(page.getByText('На модерации',{exact:true})).toBeVisible();
+ await expect(page.getByRole('link',{name:'Открыть в каталоге'})).toHaveCount(0);
+ const modContext=await browser.newContext({baseURL:'http://127.0.0.1:4173'});
+ try{
+  await mockApi(modContext,rows);const mod=await modContext.newPage();await login(mod,2);
+  await mod.getByRole('link',{name:'Админка · Модерация'}).click();
+  await expect(mod.getByRole('heading',{name:'Модерация вопросов'})).toBeVisible();
+  await mod.getByRole('button',{name:'Одобрить',exact:true}).click();
+  await expect(mod.getByText('Статус изменён: Опубликован',{exact:true})).toBeVisible();
+ }finally{await modContext.close();}
+ await page.getByRole('button',{name:'Обновить',exact:true}).click();
+ await page.getByRole('link',{name:'Открыть в каталоге'}).click();
  const card=page.locator('#question-'+questionId);
  await expect(card).toBeVisible();
  await expect(card.getByText('<b>literal markup</b>',{exact:false})).toBeVisible();
@@ -80,8 +100,8 @@ test('shared question CRUD, safe text and private cloud progress (mock API)',asy
  await page.getByLabel('Поиск по вопросам').fill('Мой уникальный вопрос про offset');
  await expect(page.getByRole('link',{name:/Мой уникальный вопрос про offset/})).toBeVisible();
  const other=await browser.newContext({baseURL:'http://127.0.0.1:4173'});
- try{await mockApi(other,rows);const p=await other.newPage();await login(p,0);await expect(p.getByRole('link',{name:/Мой уникальный вопрос про offset/})).toBeVisible();
- await p.getByRole('link',{name:/Мой уникальный вопрос про offset/}).click();
+ try{await mockApi(other,rows);const p=await other.newPage();await login(p,0);await expect(p.getByRole('link',{name:'Открыть в каталоге'})).toBeVisible();
+ await p.getByRole('link',{name:'Открыть в каталоге'}).click();
  await expect(p.locator('#question-'+questionId).getByLabel('Личная заметка')).toHaveValue('private cloud note');
  await p.goto('/#section=account');await p.getByRole('button',{name:'Выйти',exact:true}).click();await login(p,1);
  await p.goto('/#section=mq&question='+questionId);
@@ -91,7 +111,10 @@ test('shared question CRUD, safe text and private cloud progress (mock API)',asy
  await p.goto('/#section=mq&question='+questionId);await expect(p.locator('#question-'+questionId)).toBeVisible();
  }finally{await other.close();}
  await page.goto('/#section=myQuestions');
- await expect(page.getByRole('link',{name:/Мой уникальный вопрос про offset/})).toBeVisible();
+ await expect(page.getByRole('link',{name:'Открыть в каталоге'})).toBeVisible();
+ page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Редактировать',exact:true}).click();
+ await page.getByRole('button',{name:'Отправить на модерацию',exact:true}).click();
+ await expect(page.getByText('На модерации',{exact:true})).toBeVisible();
  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Удалить',exact:true}).click();
  await expect(page.getByText('Вопрос удалён.',{exact:true})).toBeVisible();expect(rows).toHaveLength(0);
 });
