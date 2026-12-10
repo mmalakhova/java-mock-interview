@@ -1,14 +1,17 @@
 import { readFile, writeFile, mkdir, cp } from 'node:fs/promises';
 import { extractCatalog, sectionIds } from './catalog.mjs';
+import { extractBanks } from './banks.mjs';
 
 const root = new URL('../../', import.meta.url);
 const target = new URL('../', import.meta.url);
 const html = await readFile(new URL('index.html', root), 'utf8');
 const catalog = extractCatalog(html);
+const banks = extractBanks(html);
 await mkdir(new URL('src/generated/', target), { recursive: true });
 await mkdir(new URL('public/assets/', target), { recursive: true });
 await cp(new URL('assets/', root), new URL('public/assets/', target), { recursive: true });
 await writeFile(new URL('src/generated/catalog.json', target), JSON.stringify(catalog));
+await writeFile(new URL('src/generated/banks.json', target), JSON.stringify(banks));
 const bridge = `<script>
 (() => {
   const allowed = new Set(${JSON.stringify([...sectionIds,'home','test','mock','review','cards','labs','settings'])});
