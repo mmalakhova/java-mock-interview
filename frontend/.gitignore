@@ -1,0 +1,5 @@
+node_modules/
+dist/
+public/legacy.html
+public/assets/
+src/generated/
