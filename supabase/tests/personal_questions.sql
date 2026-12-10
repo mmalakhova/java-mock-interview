@@ -52,36 +52,36 @@ do $$ begin
 end $$;
 reset role;
 set local role anon;
-do $ begin
+do $$ begin
  if exists(select 1 from public.questions where title='Community A') then raise exception 'Pending visible to guest'; end if;
-end $;
+end $$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
-do $ begin
+do $$ begin
  if exists(select 1 from public.questions where title='Community A') then raise exception 'Pending visible to another user'; end if;
-end $;
+end $$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
-do $ declare q public.questions; begin
+do $$ declare q public.questions; begin
  if not public.is_question_moderator() then raise exception 'Moderator missing'; end if;
  select * into q from public.questions where title='Community A';
  if q.status is distinct from 'pending' then raise exception 'Pending not visible to moderator'; end if;
  perform public.review_question(q.id,q.updated_at,'changes_requested','Уточнить ответ');
  if not exists(select 1 from public.question_moderation_events where question_id=q.id and to_status='changes_requested') then raise exception 'Audit missing'; end if;
-end $;
+end $$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
-do $ begin
+do $$ begin
  if not exists(select 1 from public.questions where title='Community A' and status='changes_requested' and moderation_note='Уточнить ответ') then raise exception 'Feedback missing'; end if;
-end $;
+end $$;
 update public.questions set answer='Correct answer' where title='Community A';
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
-do $ declare q public.questions; begin
+do $$ declare q public.questions; begin
  select * into q from public.questions where title='Community A';
  if q.status<>'pending' or q.moderation_note<>'' then raise exception 'Resubmission failed'; end if;
  perform public.review_question(q.id,q.updated_at,'published','');
@@ -89,7 +89,7 @@ do $ declare q public.questions; begin
   perform public.review_question(q.id,q.updated_at,'archived','Old version');
   raise exception 'Stale review accepted';
  exception when serialization_failure then null; end;
-end $;
+end $$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
@@ -119,14 +119,14 @@ do $$ begin
  if not exists(select 1 from public.questions where title='Community A' and answer='Updated' and section='core' and status='pending') then raise exception 'Author cannot edit'; end if;
 end $$;
 delete from public.questions where title='Community A';
-do $ begin
+do $$ begin
  if (select count(*) from public.questions)<>263 then raise exception 'Author cannot delete'; end if;
 end $$;
 insert into public.questions(section,title,answer) values('core','Empty answer test','');
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
-do $ declare q public.questions; begin
+do $$ declare q public.questions; begin
  select * into q from public.questions where title='Empty answer test';
  begin
   perform public.review_question(q.id,q.updated_at,'published','');
@@ -139,7 +139,7 @@ do $ declare q public.questions; begin
  perform public.review_question(q.id,q.updated_at,'rejected','Incomplete');
  select * into q from public.questions where title='Empty answer test';
  perform public.review_question(q.id,q.updated_at,'pending','');
-end $;
+end $$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
@@ -147,15 +147,15 @@ update public.questions set answer='Complete answer' where title='Empty answer t
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
-do $ declare q public.questions; begin
+do $$ declare q public.questions; begin
  select * into q from public.questions where title='Empty answer test';
  perform public.review_question(q.id,q.updated_at,'published','');
  select * into q from public.questions where title='Empty answer test';
  perform public.review_question(q.id,q.updated_at,'archived','Outdated');
-end $;
+end $$;
 reset role;
 set local role anon;
-do $ begin
+do $$ begin
  if exists(select 1 from public.questions where title='Empty answer test') then raise exception 'Archived question still public'; end if;
-end $;
+end $$;
 rollback;
