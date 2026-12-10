@@ -2,14 +2,14 @@ import type { StudyState, Question, TopicProgress } from '@/types';
 export const STUDY_KEY = 'java-middle-study-v2';
 export const NOTEBOOK_KEY = 'java-middle-mock-interview-notebook-v1';
 export const scopedKey=(key:string,owner?:string)=>owner?key+':user:'+owner:key;
-const empty = (): StudyState => ({version:2, topics:{}, quiz:{}, flash:{}, history:[], last:null, theme:'light'});
+export const emptyStudy = (): StudyState => ({version:2, topics:{}, quiz:{}, flash:{}, history:[], last:null, theme:'light'});
 export function readStudy(owner?:string): {state: StudyState; available: boolean} {
   try {
     const raw = JSON.parse(localStorage.getItem(scopedKey(STUDY_KEY,owner)) || 'null');
-    if (!raw) return {state:empty(),available:true};
-    if (raw.version !== 2 || !raw.topics || typeof raw.topics !== 'object' || Array.isArray(raw.topics) || !Array.isArray(raw.history)) return {state:empty(),available:false};
-    return {state:{...empty(),...raw} as StudyState,available:true};
-  } catch { return {state:empty(),available:false}; }
+    if (!raw) return {state:emptyStudy(),available:true};
+    if (raw.version !== 2 || !raw.topics || typeof raw.topics !== 'object' || Array.isArray(raw.topics) || !Array.isArray(raw.history)) return {state:emptyStudy(),available:false};
+    return {state:{...emptyStudy(),...raw} as StudyState,available:true};
+  } catch { return {state:emptyStudy(),available:false}; }
 }
 // Merge into the newest stored snapshot. Never overwrite an unreadable backup.
 export function mutateStudy(fn:(state:StudyState)=>StudyState,owner?:string) {

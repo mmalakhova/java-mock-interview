@@ -17,11 +17,11 @@ revoke all on public.study_progress,public.study_operations from public,anon,aut
 grant select on public.study_progress to authenticated;
 create policy study_progress_read on public.study_progress for select to authenticated using(user_id=(select auth.uid()));
 -- Only this RPC writes. The authenticated ID is derived from the JWT, never from a caller argument.
-create function public.apply_study_patch(p_operation uuid,p_patch jsonb) returns jsonb
+create function public.apply_study_patch(p_owner uuid,p_operation uuid,p_patch jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare uid uuid:=auth.uid(); s jsonb; k text; item text; value jsonb; bucket jsonb; h jsonb;
 begin
- if uid is null then raise exception 'Authentication required' using errcode='42501'; end if;
+ if uid is null or uid is distinct from p_owner then raise exception 'Authentication required' using errcode='42501'; end if;
  if p_operation is null or jsonb_typeof(p_patch) is distinct from 'object' or octet_length(p_patch::text)>5000000 then raise exception 'Invalid progress patch'; end if;
  insert into public.study_progress(user_id) values(uid) on conflict do nothing;
  select state into s from public.study_progress where user_id=uid for update;
@@ -58,6 +58,6 @@ begin
  return s;
 end;
 $$;
-revoke all on function public.apply_study_patch(uuid,jsonb) from public,anon,authenticated;
-grant execute on function public.apply_study_patch(uuid,jsonb) to authenticated;
+revoke all on function public.apply_study_patch(uuid,uuid,jsonb) from public,anon,authenticated;
+grant execute on function public.apply_study_patch(uuid,uuid,jsonb) to authenticated;
 commit;
