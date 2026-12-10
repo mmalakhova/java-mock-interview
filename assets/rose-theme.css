@@ -91,3 +91,64 @@ header h1 { color: var(--accent); letter-spacing: -.025em; }
   .answer pre, .saved-record pre { background: #eee; color: #111; white-space: pre-wrap; }
   .hero h2, .hero p, .hero .kicker, header h1 { color: #222; }
 }
+
+
+/* Section navigation & editorial typography */
+:root { --heading-font: Georgia, 'Times New Roman', serif; }
+.hero h2, .intro h2, .training-block h2, .dash-card h3,
+.intro h3, .practice-card h3, .record-form h3, .mq-chapter, .mq-lab h3,
+.quiz h2, .flash h2 {
+  font-family: var(--heading-font);
+  font-weight: 600;
+  letter-spacing: -.025em;
+  line-height: 1.25;
+  text-wrap: pretty;
+}
+.hero h2 { font-size: clamp(25px, 2.7vw, 35px); }
+.intro h2, .training-block h2, .quiz h2, .flash h2 { font-size: clamp(21px, 2vw, 27px); }
+.dash-card h3, .intro h3, .practice-card h3, .record-form h3, .mq-lab h3 { font-size: 19px; }
+.nav-heading { font-size: 10px; font-weight: 700; letter-spacing: .065em; padding: 8px 10px 6px; }
+aside { padding: 15px 12px; }
+aside > b { display: block; padding: 0 10px 5px; }
+.nav-group { padding-bottom: 9px; margin-bottom: 9px; }
+.nav-group button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 7px; min-height: 38px; padding: 8px 10px; line-height: 1.35; font-size: 13px; overflow-wrap: anywhere; }
+.nav-group button.active { box-shadow: inset 3px 0 var(--progress); }
+.nav-count { justify-self: end; min-width: 39px; text-align: center; background: var(--surface); border: 1px solid var(--line); padding: 2px 5px; border-radius: 6px; font-size: 10px; line-height: 1.4; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nav-group button.active .nav-count { background: var(--card); }
+.dashboard-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
+.dash-card { padding: 20px; }
+.dash-card h3 { margin-bottom: 14px; }
+#dashProgress { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#dashProgress .dash-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'name count' 'track track'; gap: 9px; padding: 11px 12px; min-height: 64px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+#dashProgress .dash-row:hover { border-color: var(--progress); }
+#dashProgress .name { grid-area: name; font-weight: 600; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+#dashProgress .mini-track { grid-area: track; width: 100%; height: 5px; }
+#dashProgress .tiny { grid-area: count; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#dashRecent .dash-row { align-items: flex-start; }
+#dashRecent .dash-row > :first-child { min-width: 0; overflow-wrap: anywhere; }
+#dashRecent .dash-row > :last-child { flex-shrink: 0; }
+.training-overview { align-items: stretch; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.training-block { display: flex; flex-direction: column; padding: 20px; }
+.training-block > p { line-height: 1.6; margin-bottom: 14px; }
+.theory-block .training-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: auto; }
+.theory-block .training-links button { min-height: 44px; padding: 8px 11px; text-align: left; line-height: 1.35; font-weight: 550; overflow-wrap: anywhere; }
+.theory-block .training-links button:last-child { grid-column: 1 / -1; }
+.practice-block .training-subgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: auto; }
+.practice-block .training-subcard { position: relative; display: block; text-align: left; color: var(--ink); width: 100%; padding: 10px 34px 10px 12px; font: inherit; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.practice-block .training-subcard::after { content: '→'; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--practice); font-size: 17px; }
+.practice-block .training-subcard:hover { border-color: var(--practice); background: var(--soft); }
+.practice-block .training-subcard b { color: var(--practice); font-weight: 650; }
+@media (max-width: 1120px) {
+  .dashboard-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+@media (max-width: 950px) {
+  .training-overview { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 660px) {
+  .dash-card, .training-block { padding: 15px; }
+  #dashProgress { grid-template-columns: minmax(0, 1fr); }
+  .nav-group button { min-height: 42px; font-size: 14px; }
+}
+@media print {
+  .hero h2, .intro h2, .training-block h2, .dash-card h3 { color: #222; }
+}

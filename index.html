@@ -86,11 +86,10 @@ body{font:15px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif;scrollbar-colo
     <div class="section-kicker">Блок 02</div><h2>Практическая часть</h2>
     <p>Отработка форматов практического интервью. Здесь важно не только знать теорию, но и показывать ход решения, аргументировать выбор и обсуждать компромиссы.</p>
     <div class="training-subgrid">
-      <div class="training-subcard"><b>Live Coding</b><span>Алгоритмы, Java-задачи, отладка и тестирование решения.</span></div>
-      <div class="training-subcard"><b>System Design</b><span>Требования, нагрузка, API, архитектура и отказоустойчивость.</span></div>
-      <div class="training-subcard"><b>Code Review</b><span>Поиск дефектов, рисков и улучшений в чужом коде.</span></div>
+      <button class="training-subcard" onclick="jumpToTab('liveCoding')"><b>Live Coding</b><span>Алгоритмы, Java-задачи, отладка и тестирование решения.</span></button>
+      <button class="training-subcard" onclick="jumpToTab('systemDesign')"><b>System Design</b><span>Требования, нагрузка, API, архитектура и отказоустойчивость.</span></button>
+      <button class="training-subcard" onclick="jumpToTab('codeReview')"><b>Code Review</b><span>Поиск дефектов, рисков и улучшений в чужом коде.</span></button>
     </div>
-    <div class="training-links"><button onclick="jumpToTab('liveCoding')">Перейти к Live Coding</button><button onclick="jumpToTab('systemDesign')">Перейти к System Design</button><button onclick="jumpToTab('codeReview')">Перейти к Code Review</button></div>
   </div>
 </div>
 <div class="intro"><h2>Как использовать конспект</h2><p class="muted">В теоретическом блоке сначала отвечай на вопрос самостоятельно, затем сверяйся с объяснением. В практическом блоке выполняй задание как на реальном интервью и только после попытки открывай подсказки или разбор.</p><ol><li>Java Core — контракты объектов, коллекции, строки, исключения, Stream API и JVM.</li><li>Многопоточность — JMM, happens-before, volatile, locks, pools, CompletableFuture.</li><li>Spring — IoC/DI, контекст, AOP, транзакции, MVC и Security.</li><li>БД и ORM — SQL, индексы, ACID, блокировки, Hibernate, JPA, N+1.</li><li>Брокеры, сети, CI/CD, Docker/Kubernetes и HighLoad.</li></ol><b>Структура хорошего теоретического ответа:</b> что это → как работает → зачем нужно → пример → ограничения.</div><div class="intro"><b>Совет для Middle:</b> особенно тренируй ситуационные вопросы: что произойдет при падении Consumer, потере брокера, сетевом таймауте или неудачном деплое.</div><div class="intro"><b>Как собран материал:</b> частотные темы сверены с sobes.tech, а дополнительные ситуации взяты из открытых mock-интервью на YouTube. Вопросы сайта — пользовательские записи, не официальные программы компаний; AI-ответы сайта использованы как ориентир, а не как единственный технический источник.</div></section>
