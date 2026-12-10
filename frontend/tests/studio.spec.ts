@@ -67,12 +67,12 @@ test('dashboard contrast, distinct groups and responsive brand',async({page})=>{
   const lum=(s:string)=>{const a=s.match(/[\d.]+/g)!.slice(0,3).map(n=>Number(n)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*a[0]+.7152*a[1]+.0722*a[2];};
   const a=lum(style.color),b=lum(style.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
  });
- expect(await contrast()).toBeGreaterThanOrEqual(4.5);
- await cta.hover();expect(await contrast()).toBeGreaterThanOrEqual(4.5);
+ await expect.poll(contrast).toBeGreaterThanOrEqual(4.5);
+ await cta.hover();await expect.poll(contrast).toBeGreaterThanOrEqual(4.5);
  await page.getByRole('button',{name:'Переключить тему'}).click();
  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
- expect(await contrast()).toBeGreaterThanOrEqual(4.5);
- await cta.hover();expect(await contrast()).toBeGreaterThanOrEqual(4.5);
+ await expect.poll(contrast).toBeGreaterThanOrEqual(4.5);
+ await cta.hover();await expect.poll(contrast).toBeGreaterThanOrEqual(4.5);
  for(const width of [390,768,1024,1440]){
    await page.setViewportSize({width,height:900});
    await expect(cta).toBeVisible();
@@ -102,4 +102,14 @@ test('sidebar scrollbar is inset within the rounded card',async({page})=>{
   await page.getByRole('button',{name:'Меню разделов'}).click();
   await expect(nav).toHaveCSS('overflow-y','visible');
   await expect(nav).toHaveCSS('max-height','none');
+});
+
+test('guest retains access to the catalog and account setup fails gracefully',async({page})=>{
+ await page.goto('/#section=core');
+ await expect(page.getByRole('link',{name:'Войти и добавить вопрос'})).toBeVisible();
+ await page.getByRole('link',{name:'Войти и добавить вопрос'}).click();
+ await expect(page.getByRole('heading',{name:'Личный кабинет',exact:true})).toBeVisible();
+ await expect(page.getByText('Облачное подключение ещё не настроено.',{exact:false})).toBeVisible();
+ await page.getByRole('link',{name:/Java Core/}).first().click();
+ await expect(page.locator('.question-card').first()).toBeVisible();
 });

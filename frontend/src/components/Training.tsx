@@ -5,9 +5,7 @@ import type {Question,Section,StudyState,TopicStatus} from '@/types';
 import {due,history,mockPool,quizPool,shuffle} from '@/lib/session';
 import type {QuizQuestion,QuizAnswer} from '@/lib/session';
 import {sectionUrl} from '@/lib/study';
-import banks from '@/generated/banks.json';
-const quiz=banks.quiz as QuizQuestion[];
-const cards=banks.cards;
+import type {TrainingBanks} from '@/lib/trainingBanks';
 export type TrainingProps={state:StudyState;sections:Section[];scope?:string;save:(fn:(s:StudyState)=>StudyState)=>boolean};
 const practice=['liveCoding','systemDesign','codeReview'];
 const statuses:[TopicStatus,string][]=[['weak','Нужно повторить'],['learning','Не до конца'],['known','Знаю']];
@@ -15,7 +13,8 @@ const names=(sections:Section[],id:string)=>sections.find(s=>s.id===id)?.label||
 export function History({state,kind}:{state:StudyState;kind?:string}){const rows=state.history.filter(h=>!kind||h.kind===kind).slice().reverse();return <>{rows.length?rows.map((h,i)=><div className="history-row" key={i}><span>{h.kind} · {h.topic}</span><small>{h.result}{h.at?' · '+new Date(h.at).toLocaleDateString('ru-RU'):''}</small></div>):<p className="muted-text">Пока нет завершённых тренировок.</p>}</>;}
 function Select({label,value,onChange,options}:{label:string;value:string;onChange:(s:string)=>void;options:[string,string][]}){return <label className="field-new">{label}<select aria-label={label} value={value} onChange={e=>onChange(e.target.value)}>{options.map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>;}
 const amounts=(a:number[]):[string,string][]=>a.map(n=>[String(n),String(n)]);
-export function Quiz({state,sections,scope:initial,save}:TrainingProps){
+export function Quiz({state,sections,scope:initial,save,banks}:TrainingProps&{banks:TrainingBanks}){
+ const quiz=banks.quiz;
  const options:[string,string][]=[['all','Все темы'],['wrong','Ошибки прошлых тестов'],['kafka','Kafka'],['rabbit','RabbitMQ'],...sections.filter(s=>!practice.includes(s.id)).map(s=>[s.id,s.label] as [string,string])];
  const [scope,setScope]=useState(options.some(x=>x[0]===initial)?initial!:'all'),[amount,setAmount]=useState('10');
  const [run,setRun]=useState<{list:QuizQuestion[];index:number;answers:QuizAnswer[];order:number[];choice:number|null;checked:boolean;label:string}|null>(null);
@@ -30,7 +29,8 @@ export function Quiz({state,sections,scope:initial,save}:TrainingProps){
  const next=()=>{if(!run.checked)return;if(run.index+1===run.list.length){const ok=run.answers.filter(a=>a.ok).length;if(save(s=>history(s,'Тест',run.label,ok+'/'+run.list.length+' · '+Math.round(ok/run.list.length*100)+'%'))){setResult(run.answers);setRun(null);}return;}const i=run.index+1;setRun({...run,index:i,order:shuffle(run.list[i].q[1].map((_,n)=>n)),choice:null,checked:false});};
  return <Card><div className="session-head"><span>{names(sections,x.section)} · {run.index+1} из {run.list.length}</span><Button variant="outline" onClick={()=>{if(confirm('Завершить тест? Проверенные ответы сохранятся.'))setRun(null);}}>Завершить</Button></div><progress max={run.list.length} value={run.index+Number(run.checked)}/><h2 className="session-question-new">{x.q[0]}</h2><div className="quiz-options">{run.order.map(i=><button type="button" aria-pressed={run.choice===i} disabled={run.checked} key={i} className={'quiz-option '+(run.checked&&i===x.q[2]?'correct':run.checked&&i===run.choice?'incorrect':run.choice===i?'chosen':'')} onClick={()=>setRun({...run,choice:i})}>{x.q[1][i]}</button>)}</div>{run.checked?<><div className="feedback"><strong className={run.choice===x.q[2]?'right-text':'wrong-text'}>{run.choice===x.q[2]?'Верно':'Неверно'}</strong><p>{x.q[3]}</p></div><Button onClick={next}>{run.index===run.list.length-1?'Показать результат':'Следующий вопрос →'}</Button></>:<Button disabled={run.choice===null} onClick={check}>Проверить</Button>}</Card>;
 }
-export function Flashcards({state,save}:TrainingProps){
+export function Flashcards({state,save,banks}:TrainingProps&{banks:TrainingBanks}){
+ const cards=banks.cards;
  const [filter,setFilter]=useState('all'),[back,setBack]=useState(false),[index,setIndex]=useState(0),[order,setOrder]=useState(cards.map((_,i)=>i));
  const list=order.filter(i=>filter==='all'||(filter==='mqdeep'?i>=banks.mqFlashStart:filter==='weak'?state.flash?.[i]==='weak':!state.flash?.[i]));
  const pos=list.length?index%list.length:0,id=list[pos];

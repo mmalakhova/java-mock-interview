@@ -1,10 +1,10 @@
 name: React migration CI
 on:
   push:
-    branches: [main, feature/react-migration]
-    paths: ['frontend/**', 'index.html', 'assets/**', '.github/workflows/react-preview-ci.yml']
+    branches: [main, feature/react-migration, feature/personal-account]
+    paths: ['frontend/**', 'index.html', 'assets/**', 'supabase/**', '.github/workflows/react-preview-ci.yml']
   pull_request:
-    paths: ['frontend/**', 'index.html', 'assets/**', '.github/workflows/react-preview-ci.yml']
+    paths: ['frontend/**', 'index.html', 'assets/**', 'supabase/**', '.github/workflows/react-preview-ci.yml']
 permissions:
   contents: read
 jobs:
@@ -27,3 +27,34 @@ jobs:
         with:
           name: javabloom-preview
           path: frontend/dist
+      - name: Build with fake cloud configuration for UI contract tests
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://javabloom-test.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_test_only
+      - name: Test personal questions with mocked API
+        run: npm run test:browser -- tests/account.spec.ts
+        env:
+          TEST_CLOUD: '1'
+
+  rls:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify private question permissions on PostgreSQL
+        run: |
+          docker exec -i ${{ job.services.postgres.id }} psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/fixtures.sql
+          for migration in supabase/migrations/*.sql; do
+            docker exec -i ${{ job.services.postgres.id }} psql -U postgres -v ON_ERROR_STOP=1 < "$migration"
+          done
+          docker exec -i ${{ job.services.postgres.id }} psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/personal_questions.sql

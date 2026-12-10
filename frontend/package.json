@@ -10,7 +10,7 @@
     "prebuild": "npm run prepare",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --test scripts/catalog.test.mjs",
+    "test": "node --test scripts/catalog.test.mjs scripts/seed.test.mjs",
     "test:browser": "playwright test"
   },
   "dependencies": {
@@ -20,7 +20,9 @@
     "lucide-react": "0.468.0",
     "react": "19.1.1",
     "react-dom": "19.1.1",
-    "tailwind-merge": "3.3.1"
+    "tailwind-merge": "3.3.1",
+    "@supabase/supabase-js": "^2.57.4",
+    "dompurify": "^3.2.6"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.1.13",

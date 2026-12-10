@@ -18,8 +18,17 @@ jobs:
           node-version: '22'
       - run: npm install --no-audit --no-fund
         working-directory: frontend
+      - name: Validate public Supabase configuration
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          node -e 'if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(process.env.VITE_SUPABASE_URL||"") || !(process.env.VITE_SUPABASE_PUBLISHABLE_KEY||"").startsWith("sb_publishable_")) { console.error("Set the public Supabase repository variables. Never use a secret key."); process.exit(1); }'
       - run: npm test && npm run build
         working-directory: frontend
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
