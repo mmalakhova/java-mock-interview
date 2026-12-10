@@ -27,6 +27,15 @@ jobs:
         with:
           name: javabloom-preview
           path: frontend/dist
+      - name: Build with fake cloud configuration for UI contract tests
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://javabloom-test.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_test_only
+      - name: Test personal questions with mocked API
+        run: npm run test:browser -- tests/account.spec.ts
+        env:
+          TEST_CLOUD: '1'
 
   rls:
     runs-on: ubuntu-24.04

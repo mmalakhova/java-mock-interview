@@ -299,3 +299,6 @@ footer { font-size:12px; color:var(--subtle); padding:10px 0; } footer a { text-
 .account-card {max-width:620px}
 @media(max-width:560px){.topbar .top-actions{gap:4px}.topbar .ui-button{padding:9px}.personal-heading{align-items:flex-start}}
 @media print{.personal-card{display:none!important}}
+
+/* Avoid transient low contrast when switching theme. */
+.ui-button { transition:none; }

@@ -67,12 +67,12 @@ test('dashboard contrast, distinct groups and responsive brand',async({page})=>{
   const lum=(s:string)=>{const a=s.match(/[\d.]+/g)!.slice(0,3).map(n=>Number(n)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*a[0]+.7152*a[1]+.0722*a[2];};
   const a=lum(style.color),b=lum(style.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
  });
- expect(await contrast()).toBeGreaterThanOrEqual(4.5);
- await cta.hover();expect(await contrast()).toBeGreaterThanOrEqual(4.5);
+ await expect.poll(contrast).toBeGreaterThanOrEqual(4.5);
+ await cta.hover();await expect.poll(contrast).toBeGreaterThanOrEqual(4.5);
  await page.getByRole('button',{name:'Переключить тему'}).click();
  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
- expect(await contrast()).toBeGreaterThanOrEqual(4.5);
- await cta.hover();expect(await contrast()).toBeGreaterThanOrEqual(4.5);
+ await expect.poll(contrast).toBeGreaterThanOrEqual(4.5);
+ await cta.hover();await expect.poll(contrast).toBeGreaterThanOrEqual(4.5);
  for(const width of [390,768,1024,1440]){
    await page.setViewportSize({width,height:900});
    await expect(cta).toBeVisible();
