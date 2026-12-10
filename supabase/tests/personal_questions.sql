@@ -3,6 +3,7 @@ begin;
 set local role anon;
 do $$ begin
  if (select count(*) from public.questions)<>263 then raise exception 'Seed not visible to guest'; end if;
+ if not exists(select 1 from public.study_banks where jsonb_array_length(payload->'quiz')=107 and jsonb_array_length(payload->'cards')=92) then raise exception 'Training banks unavailable'; end if;
  begin
   insert into public.questions(section,title) values('core','Forbidden');
   raise exception 'Guest can publish';

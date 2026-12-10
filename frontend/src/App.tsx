@@ -16,6 +16,7 @@ import {usePersonal,toQuestion} from '@/lib/personal';
 import {UserRound} from 'lucide-react';
 import {supabase} from '@/lib/supabase';
 import {useCloudStudy} from '@/lib/cloudStudy';
+import {useTrainingBanks} from '@/lib/trainingBanks';
 
 const baseSections: Section[] = catalog;
 const practice = new Set(['liveCoding','systemDesign','codeReview']);
@@ -33,6 +34,7 @@ export default function App(){
 function Studio({account}:{account:AccountState}) {
   const owner=account.session?.user.id;
   const cloud=usePersonal(owner);
+  const training=useTrainingBanks();
   const sections=useMemo(()=>baseSections.map(s=>({...s,items:supabase?cloud.rows.filter(r=>r.section===s.id).map(toQuestion):s.items})),[cloud.rows]);
   const questions=useMemo(()=>sections.flatMap(s=>s.items),[sections]);
   const [snapshot,setSnapshot] = useState(()=>readStudy(owner));
@@ -115,8 +117,8 @@ function Studio({account}:{account:AccountState}) {
           <div className="right-column"><Card><h2>Продолжить подготовку</h2>{last?<a className="result-item" href={routeTo(last.section,last.id)} onClick={closeMenu}><small>Последний вопрос</small><strong>{last.title}</strong></a>:<p className="muted-text">Выбери тему или начни с короткого теста.</p>}<div className="quick-links"><Button asChild><a href={sectionUrl('test')}>Пройти тест</a></Button><Button asChild variant="outline"><a href={sectionUrl('review')}>Повторение</a></Button></div></Card>
           <Card><h2>История тренировок</h2>{state.history.length?state.history.slice(-4).reverse().map((h,i)=><div className="history-row" key={i}><span>{h.kind} · {h.topic}</span><small>{h.result}</small></div>):<p className="muted-text">Здесь появятся результаты тестов и моков.</p>}</Card></div></div>
         </>:null}
-        <div hidden={words.length>0||route.section!=="test"} className="persistent-view"><Quiz state={state} sections={sections} scope={route.section==="test"?route.scope:undefined} save={save}/></div>
-        <div hidden={words.length>0||route.section!=="cards"} className="persistent-view"><Flashcards state={state} sections={sections} save={save}/></div>
+        <div hidden={words.length>0||route.section!=="test"} className="persistent-view">{training.banks?<Quiz state={state} sections={sections} scope={route.section==="test"?route.scope:undefined} save={save} banks={training.banks}/>:<Card><p>{training.error||'Загрузка тестов…'}</p>{training.error&&<Button onClick={()=>void training.refresh()}>Повторить загрузку</Button>}</Card>}</div>
+        <div hidden={words.length>0||route.section!=="cards"} className="persistent-view">{training.banks?<Flashcards state={state} sections={sections} save={save} banks={training.banks}/>:<Card><p>{training.error||'Загрузка карточек…'}</p>{training.error&&<Button onClick={()=>void training.refresh()}>Повторить загрузку</Button>}</Card>}</div>
         <div hidden={words.length>0||route.section!=="mock"} className="persistent-view"><Mock state={state} sections={sections} scope={route.section==="mock"?route.scope:undefined} save={save}/></div>
         <div hidden={words.length>0||route.section!=="labs"} className="persistent-view"><Labs/></div>
         <footer>JavaBloom · Java Interview Studio. {!supabase&&<a href={legacyUrl()}>Открыть прежнюю версию</a>}</footer>

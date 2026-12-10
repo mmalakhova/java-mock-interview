@@ -22,6 +22,7 @@ async function mockApi(context:BrowserContext,rows:Row[]){
   if(u.pathname==='/auth/v1/logout')return route.fulfill({status:204,headers});
   const authorization=req.headers().authorization||'';
   const owner=(()=>{try{return JSON.parse(Buffer.from(authorization.split('.')[1],'base64url').toString()).sub;}catch{return '';}})();
+  if(u.pathname==='/rest/v1/study_banks')return reply({payload:{quiz:[],cards:[],mqFlashStart:0}});
   if(u.pathname==='/rest/v1/study_progress'){
     const value=progress.get(owner);
     return reply(value?[{state:value}]:[]);
