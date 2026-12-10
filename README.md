@@ -1,39 +1,29 @@
-# Java Interview Studio
+# JavaBloom · Java Interview Studio
 
-Интерактивный тренажёр для подготовки к техническим собеседованиям Java Middle / Middle+.
+Интерактивный тренажёр для подготовки к собеседованиям Java Middle / Middle+.
 
-**[Открыть тренажёр](https://mmalakhova.github.io/java-mock-interview/)** (после публикации на GitHub Pages).
+**[Открыть тренажёр](https://mmalakhova.github.io/java-mock-interview/)**
 
 ## Возможности
 
-- Теоретические вопросы с развёрнутыми ответами, примерами кода и схемами.
-- Тематические тесты с разбором и повторением ошибок.
-- Мок-собеседования с таймером и самооценкой.
-- Карточки, интерактивные симуляторы и практические задания.
-- Журнал собеседований, заметки, избранное и отслеживание прогресса.
-- Глобальный поиск, светлая и тёмная темы, адаптивный интерфейс.
-
-## Темы
-
-| Раздел | Содержание |
-| --- | --- |
-| Java Core | Коллекции, generics, Stream API, JVM |
-| Concurrency | JMM, happens-before, volatile, CAS, блокировки, пулы потоков |
-| Spring | Core, Boot, MVC, AOP, Security, транзакции |
-| Базы данных | SQL, PostgreSQL, MVCC, индексы, JDBC, JPA, Hibernate |
-| Build & Testing | Maven, Gradle, JUnit, Mockito, Testcontainers |
-| Kafka / RabbitMQ | Producer, Consumer, внутреннее устройство брокеров, гарантии доставки, репликация, масштабирование |
-| Networking | HTTP, TCP, TLS, REST |
-| DevOps | Docker, Kubernetes, CI/CD, мониторинг |
-| HighLoad | Распределённые системы, отказоустойчивость, архитектурные паттерны |
-| Практика | Live Coding, System Design, Code Review |
+- 263 вопроса и задачи: Java Core, многопоточность, Spring, SQL/ORM, тестирование, Kafka/RabbitMQ, сети, DevOps и HighLoad.
+- 107 тестовых вопросов, 92 карточки и шесть учебных симуляторов.
+- Мок-собеседования с таймером, повторение, избранное, заметки.
+- Live Coding, System Design, Code Review и три журнала собеседований.
+- Глобальный поиск, адаптивный интерфейс, светлая и тёмная темы.
 
 ## Запуск
 
-Откройте `index.html` в браузере или воспользуйтесь ссылкой на GitHub Pages. Установка зависимостей и запуск сервера не требуются.
+React, TypeScript, Vite, Tailwind CSS, локальные UI-компоненты. Node.js 22+.
 
-## Технологии и данные
+```bash
+cd frontend
+npm install
+npm run dev
+npm test
+npm run build
+```
 
-HTML, CSS, JavaScript. Приложение работает на стороне клиента. Прогресс хранится в `localStorage` браузера; для переноса между устройствами предусмотрен экспорт и импорт JSON. Автоматической синхронизации нет.
+Исходный index.html остаётся источником учебных материалов и резервной версией. Прогресс хранится в localStorage; экспорт и импорт JSON позволяют перенести его между устройствами и доменами. Автоматической синхронизации нет.
 
-Симуляторы — учебные модели, развёрнутые ответы оцениваются самостоятельно.
+Сборка: frontend/dist. Для публикации React выберите GitHub Actions в Settings → Pages и запустите Deploy JavaBloom из main.
