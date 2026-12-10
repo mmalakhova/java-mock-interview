@@ -114,7 +114,7 @@ end $$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
-update public.questions set answer='Updated',section='core' where title='Community A';
+update public.questions set answer='Updated',section='core',chapter='' where title='Community A';
 do $$ begin
  if not exists(select 1 from public.questions where title='Community A' and answer='Updated' and section='core' and status='pending') then raise exception 'Author cannot edit'; end if;
 end $$;
@@ -137,7 +137,25 @@ do $ declare q public.questions; begin
   raise exception 'Missing reason accepted' using errcode='XX000';
  exception when raise_exception then null; end;
  perform public.review_question(q.id,q.updated_at,'rejected','Incomplete');
- select * into q from public.questions where id=q.id;
+ select * into q from public.questions where title='Empty answer test';
  perform public.review_question(q.id,q.updated_at,'pending','');
+end $;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+update public.questions set answer='Complete answer' where title='Empty answer test';
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
+do $ declare q public.questions; begin
+ select * into q from public.questions where title='Empty answer test';
+ perform public.review_question(q.id,q.updated_at,'published','');
+ select * into q from public.questions where title='Empty answer test';
+ perform public.review_question(q.id,q.updated_at,'archived','Outdated');
+end $;
+reset role;
+set local role anon;
+do $ begin
+ if exists(select 1 from public.questions where title='Empty answer test') then raise exception 'Archived question still public'; end if;
 end $;
 rollback;
