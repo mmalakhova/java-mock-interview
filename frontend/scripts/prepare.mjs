@@ -15,6 +15,7 @@ const bridge = `<script>
   const params = new URLSearchParams(location.hash.slice(1));
   const section = params.get('section');
   const question = params.get('question');
+  const scope = params.get('scope');
   if (allowed.has(section) && typeof window.jumpToTab === 'function') {
     window.jumpToTab(section);
     if (question && question.startsWith(section + '-')) {
@@ -23,6 +24,11 @@ const bridge = `<script>
       if (details) { details.open = true; requestAnimationFrame(() => topic.scrollIntoView({block:'start'})); }
     }
   }
+  if (section==='test' && ['kafka','rabbit'].includes(scope)) {
+    const select=document.getElementById('quizScope');
+    if(select && [...select.options].some(o=>o.value===scope)){select.value=scope;select.dispatchEvent(new Event('change'));}
+  }
+  if(section==='mq' && scope==='labs') requestAnimationFrame(()=>document.querySelector('.mq-lab-grid')?.scrollIntoView({block:'start'}));
   const link = document.createElement('a');
   link.href = './index.html'; link.textContent = '← Новый кабинет'; link.className = 'vbtn';
   link.style.cssText = 'display:inline-block;text-decoration:none;white-space:nowrap';

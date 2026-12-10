@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { extractCatalog, sectionIds } from './catalog.mjs';
+import { extractCatalog, sectionIds, safeHtml } from './catalog.mjs';
 
 test('catalog preserves every legacy question and its progress key', async () => {
   const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
@@ -18,4 +18,21 @@ test('catalog preserves every legacy question and its progress key', async () =>
 });
 test('missing source sections fail rather than producing an empty catalog', () => {
   assert.throws(() => extractCatalog('<html></html>'), /Missing/);
+});
+
+test('rich answers retain original material and all broker chapters', async()=>{
+  const html=await readFile(new URL('../../index.html',import.meta.url),'utf8');
+  const catalog=extractCatalog(html);
+  const mq=catalog.find(s=>s.id==='mq');
+  assert.equal(new Set(mq.items.map(q=>q.chapter)).size,8);
+  assert.ok(catalog.flatMap(s=>s.items).every(q=>q.html.length>0));
+  assert.ok(catalog.flatMap(s=>s.items).some(q=>q.html.includes('<pre>')));
+  assert.ok(catalog.flatMap(s=>s.items).some(q=>q.html.includes('<table>')));
+});
+test('answer sanitizer preserves educational markup but removes active content',()=>{
+  const result=safeHtml('<p onclick="bad()">Hello <b>Java</b></p><script>bad()</script><a href="javascript:bad()">bad</a><a href="https://example.org">docs</a><div class="flow evil"><span>A</span><i>→</i></div>');
+  assert.ok(result.includes('<b>Java</b>'));
+  assert.ok(result.includes('class="flow"'));
+  assert.ok(result.includes('https://example.org'));
+  assert.ok(!/onclick|<script|javascript:|evil/.test(result));
 });

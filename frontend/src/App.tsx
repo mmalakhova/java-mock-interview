@@ -4,22 +4,37 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import catalog from './generated/catalog.json';
 import type { Section } from './types';
-import { legacyUrl, readStudy, summarize } from '@/lib/study';
+import { legacyUrl, readStudy, summarize, sectionUrl, mutateStudy, patchTopic } from '@/lib/study';
+import type { TopicProgress } from './types';
+import QuestionReader from './components/QuestionReader';
 
 const sections: Section[] = catalog;
 const questions = sections.flatMap(s=>s.items);
 const practice = new Set(['liveCoding','systemDesign','codeReview']);
 const tools = [['mock','Режим интервью'],['test','Тесты'],['review','Повторение'],['cards','Карточки'],['labs','Симуляторы'],['settings','Настройки и история']];
+const theoryIds = new Set(sections.filter(s=>!practice.has(s.id)).map(s=>s.id));
+function readRoute(){const p=new URLSearchParams(location.hash.slice(1));return {section:p.get('section')||'home',question:p.get('question')||undefined};}
+const routeTo=(section:string,question?:string)=>theoryIds.has(section)?sectionUrl(section,question):legacyUrl(section,question);
 const normalize = (s:string) => s.toLowerCase().replace(/ё/g,'е').trim();
 export default function App() {
   const [snapshot,setSnapshot] = useState(readStudy);
   const {state,available} = snapshot;
   const [dark,setDark] = useState(state.theme==='dark');
+  const [route,setRoute]=useState(readRoute);
+  const [storageError,setStorageError]=useState('');
+  const selected=sections.find(s=>s.id===route.section&&theoryIds.has(s.id));
   const [query,setQuery] = useState('');
   const [menu,setMenu] = useState(false);
   const search = useRef<HTMLInputElement>(null);
+  const navigateHome=()=>{location.hash='';setRoute({section:'home',question:undefined});setQuery('');setMenu(false);};
+  const closeMenu=()=>{setQuery('');setMenu(false);};
+  const persist=(fn:()=>ReturnType<typeof readStudy>)=>{try{setSnapshot(fn());setStorageError('');}catch{setStorageError('Не удалось сохранить изменение. Проверь доступ к localStorage; сохранённые данные не были заменены.');}};
+  const onPatch=(id:string,patch:Partial<TopicProgress>)=>persist(()=>patchTopic(id,patch));
+  const onRead=(id:string)=>persist(()=>mutateStudy(s=>({...s,last:id})));
+  const toggleTheme=()=>{const next=!dark;setDark(next);persist(()=>mutateStudy(s=>({...s,theme:next?'dark':'light'})));};
+  useEffect(()=>{const change=()=>{setRoute(readRoute());setQuery('');setMenu(false);window.scrollTo(0,0);};window.addEventListener('hashchange',change);return()=>window.removeEventListener('hashchange',change);},[]);
   useEffect(()=>{
-    const reload = () => setSnapshot(readStudy());
+    const reload = () => {const snap=readStudy();setSnapshot(snap);if(snap.available)setDark(snap.state.theme==='dark');};
     window.addEventListener('focus',reload); window.addEventListener('storage',reload); window.addEventListener('pageshow',reload);
     const keyboard=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();search.current?.focus();}if(e.key==='Escape'){setQuery('');setMenu(false);}};
     window.addEventListener('keydown',keyboard);
@@ -35,20 +50,20 @@ export default function App() {
   const last=questions.find(q=>q.id===state.last);
   const navSection=(s:Section)=>{
     const p=summarize(s.items,state);
-    return <a key={s.id} className="nav-link" href={legacyUrl(s.id)}><span>{s.label}</span><small>{p.known}/{p.total}</small></a>;
+    return <a key={s.id} className={"nav-link"+(route.section===s.id?" current":"")} aria-current={route.section===s.id?"page":undefined} href={routeTo(s.id)} onClick={closeMenu}><span>{s.label}</span><small>{p.known}/{p.total}</small></a>;
   };
   return <div className="app-shell">
     <header className="topbar">
       <a href="./" className="brand"><img src="./assets/rose-icon.png" alt="" width="42" height="42"/><span><strong>JavaBloom</strong><small>Java Interview Studio</small></span></a>
       <div className="top-actions">
-        <Button variant="outline" aria-label="Переключить тему" onClick={()=>setDark(d=>!d)}>{dark?<Sun size={18}/>:<Moon size={18}/>}<span className="desktop-label">{dark?'Светлая':'Тёмная'}</span></Button>
+        <Button variant="outline" aria-label="Переключить тему" onClick={toggleTheme}>{dark?<Sun size={18}/>:<Moon size={18}/>}<span className="desktop-label">{dark?'Светлая':'Тёмная'}</span></Button>
         <Button className="menu-toggle" variant="outline" aria-label="Меню разделов" aria-expanded={menu} aria-controls="sections-nav" onClick={()=>setMenu(m=>!m)}>{menu?<X size={18}/>:<Menu size={18}/>}</Button>
       </div>
     </header>
     <div className="layout-new">
       <aside className={menu?'sidebar open':'sidebar'} id="sections-nav">
         <nav aria-label="Разделы подготовки">
-          <button type="button" className="nav-link current" onClick={()=>{setQuery('');setMenu(false);}}><span>Обзор подготовки</span><Coffee size={16}/></button>
+          <button type="button" className={"nav-link"+(!selected?" current":"")} onClick={navigateHome}><span>Обзор подготовки</span><Coffee size={16}/></button>
           <p>Теория</p>{sections.filter(s=>!practice.has(s.id)).map(navSection)}
           <p>Практика</p>{sections.filter(s=>practice.has(s.id)).map(navSection)}
           <p>Тренировки и данные</p>{tools.map(([id,label])=><a key={id} className="nav-link" href={legacyUrl(id)}>{label}</a>)}
@@ -56,15 +71,16 @@ export default function App() {
       </aside>
       <main className="main-new">
         <div className="searchbox"><Search size={19}/><input ref={search} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Найти вопрос или тему…" aria-label="Поиск по вопросам"/>{query?<button aria-label="Очистить поиск" onClick={()=>setQuery('')}><X size={18}/></button>:<kbd>Ctrl K</kbd>}</div>
+        {storageError&&<p role="alert" className="notice">{storageError}</p>}
         {!available&&<p role="status" className="notice">Не удалось прочитать сохранённый прогресс. Проверь доступ к хранилищу в браузере.</p>}
-        {words.length>0?<Card><h2>Результаты поиска · {matches.length}</h2><div className="result-list">{matches.map(q=><a key={q.id} className="result-item" href={legacyUrl(q.section,q.id)}><small>{sections.find(s=>s.id===q.section)?.label}</small><strong>{q.title}</strong><span>{q.text.slice(0,180)}{q.text.length>180?'…':''}</span></a>)}{matches.length===0&&<p className="muted-text">Ничего не найдено.</p>}</div></Card>:<>
+        {words.length>0?<Card><h2>Результаты поиска · {matches.length}</h2><div className="result-list">{matches.map(q=><a key={q.id} className="result-item" href={routeTo(q.section,q.id)} onClick={closeMenu}><small>{sections.find(s=>s.id===q.section)?.label}</small><strong>{q.title}</strong><span>{q.text.slice(0,180)}{q.text.length>180?'…':''}</span></a>)}{matches.length===0&&<p className="muted-text">Ничего не найдено.</p>}</div></Card>:selected?<QuestionReader key={selected.id} section={selected} state={state} questionId={route.question} onPatch={onPatch} onRead={onRead}/>:<>
           <section className="hero-new"><div><p className="eyebrow">Твоя учебная студия</p><h1>Подготовка к Java-интервью</h1><p className="muted-text">Теория, практика и прогресс — в одном месте.</p><Button asChild><a href={legacyUrl('mock')}><Timer size={17}/>Начать тренировку</a></Button></div><img className="hero-cup" src="./assets/rose-icon.png" alt=""/></section>
           <div className="stat-grid-new">{[{label:'Вопросов и задач',value:totals.total,Icon:BookOpen},{label:'Знаю',value:totals.known,Icon:CheckCircle2},{label:'Нужно повторить',value:totals.weak,Icon:Layers3},{label:'Завершено сессий',value:state.history.length,Icon:History}].map(({label,value,Icon})=><Card key={label} className="stat-new"><Icon size={19}/><strong>{value}</strong><span>{label}</span></Card>)}</div>
-          <div className="overview-new"><Card><div className="card-title"><h2>Учебные разделы</h2><span className="muted-text">{totals.known} / {totals.total}</span></div><div className="section-grid">{sections.map(s=>{const p=summarize(s.items,state);const percent=p.total?Math.round(p.known/p.total*100):0;return <a className="section-card" key={s.id} href={legacyUrl(s.id)}><div><span>{s.label}</span><ArrowUpRight size={16}/></div><small>{p.known} из {p.total} · {percent}%</small><progress max={p.total||1} value={p.known} aria-label={'Прогресс '+s.label}/></a>;})}</div></Card>
-          <div className="right-column"><Card><h2>Продолжить подготовку</h2>{last?<a className="result-item" href={legacyUrl(last.section,last.id)}><small>Последний вопрос</small><strong>{last.title}</strong></a>:<p className="muted-text">Выбери тему или начни с короткого теста.</p>}<div className="quick-links"><Button asChild><a href={legacyUrl('test')}>Пройти тест</a></Button><Button asChild variant="outline"><a href={legacyUrl('review')}>Повторение</a></Button></div></Card>
+          <div className="overview-new"><Card><div className="card-title"><h2>Учебные разделы</h2><span className="muted-text">{totals.known} / {totals.total}</span></div><div className="section-grid">{sections.map(s=>{const p=summarize(s.items,state);const percent=p.total?Math.round(p.known/p.total*100):0;return <a className="section-card" key={s.id} href={routeTo(s.id)} onClick={closeMenu}><div><span>{s.label}</span><ArrowUpRight size={16}/></div><small>{p.known} из {p.total} · {percent}%</small><progress max={p.total||1} value={p.known} aria-label={'Прогресс '+s.label}/></a>;})}</div></Card>
+          <div className="right-column"><Card><h2>Продолжить подготовку</h2>{last?<a className="result-item" href={routeTo(last.section,last.id)} onClick={closeMenu}><small>Последний вопрос</small><strong>{last.title}</strong></a>:<p className="muted-text">Выбери тему или начни с короткого теста.</p>}<div className="quick-links"><Button asChild><a href={legacyUrl('test')}>Пройти тест</a></Button><Button asChild variant="outline"><a href={legacyUrl('review')}>Повторение</a></Button></div></Card>
           <Card><h2>История тренировок</h2>{state.history.length?state.history.slice(-4).reverse().map((h,i)=><div className="history-row" key={i}><span>{h.kind} · {h.topic}</span><small>{h.result}</small></div>):<p className="muted-text">Здесь появятся результаты тестов и моков.</p>}</Card></div></div>
         </>}
-        <footer>JavaBloom · Предпросмотр React. Учебные разделы открываются в совместимом интерфейсе. <a href={legacyUrl()}>Открыть прежнюю версию</a>.</footer>
+        <footer>JavaBloom · Предпросмотр React. Теория перенесена в React; тренировки и практические разделы пока используют совместимый интерфейс. <a href={legacyUrl()}>Открыть прежнюю версию</a>.</footer>
       </main>
     </div>
   </div>;
