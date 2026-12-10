@@ -1,82 +1,39 @@
 # Java Interview Studio
 
-Интерактивный тренажёр для подготовки к техническим собеседованиям на позиции Java Middle / Middle+ Backend Developer.
+Интерактивный тренажёр для подготовки к техническим собеседованиям Java Middle / Middle+.
 
-**[Открыть тренажёр на GitHub Pages](https://mmalakhova.github.io/java-mock-interview/)** (если публикация включена).
+**[Открыть тренажёр](https://mmalakhova.github.io/java-mock-interview/)** (после публикации на GitHub Pages).
 
 ## Возможности
 
-- Теория: вопросы, развёрнутые ответы, примеры кода и схемы.
-- Тематические тесты с объяснениями и повторным прохождением ошибок.
-- Мок-собеседования с таймером, случайной подборкой вопросов и самооценкой.
-- Карточки и повторение слабых тем.
-- Live Coding, System Design, Code Review и журнал собеседований.
-- Интерактивные симуляторы многопоточности, баз данных и брокеров.
-- Личный прогресс, заметки, избранное и история тренировок.
+- Теоретические вопросы с развёрнутыми ответами, примерами кода и схемами.
+- Тематические тесты с разбором и повторением ошибок.
+- Мок-собеседования с таймером и самооценкой.
+- Карточки, интерактивные симуляторы и практические задания.
+- Журнал собеседований, заметки, избранное и отслеживание прогресса.
 - Глобальный поиск, светлая и тёмная темы, адаптивный интерфейс.
 
-## Учебная программа
+## Темы
 
 | Раздел | Содержание |
 | --- | --- |
-| Java Core | ООП, коллекции, generics, Stream API, JVM |
-| Concurrency | JMM, happens-before, volatile, CAS, блокировки, пулы, CompletableFuture |
-| Spring | IoC/DI, lifecycle, Boot, MVC, AOP, Security, транзакции |
-| Базы данных | SQL, PostgreSQL, ACID, MVCC, индексы, JDBC, JPA, Hibernate |
+| Java Core | Коллекции, generics, Stream API, JVM |
+| Concurrency | JMM, happens-before, volatile, CAS, блокировки, пулы потоков |
+| Spring | Core, Boot, MVC, AOP, Security, транзакции |
+| Базы данных | SQL, PostgreSQL, MVCC, индексы, JDBC, JPA, Hibernate |
 | Build & Testing | Maven, Gradle, JUnit, Mockito, Testcontainers |
-| Message Brokers | Kafka, RabbitMQ, гарантии доставки, репликация |
+| Kafka / RabbitMQ | Producer, Consumer, внутреннее устройство брокеров, гарантии доставки, репликация, масштабирование |
 | Networking | HTTP, TCP, TLS, REST |
 | DevOps | Docker, Kubernetes, CI/CD, мониторинг |
 | HighLoad | Распределённые системы, отказоустойчивость, архитектурные паттерны |
 | Практика | Live Coding, System Design, Code Review |
 
-### Kafka и RabbitMQ: Deep Dive
-
-- Kafka Producer: сериализация, партиционирование, RecordAccumulator, batching, Sender, idempotence, транзакции.
-- Kafka Consumer: poll/fetch, offsets, координатор, rebalance, heartbeat, lag.
-- Kafka Broker: сегменты журнала, page cache, ISR, HW, LSO, KRaft, репликация, масштабирование.
-- RabbitMQ Publisher: AMQP, connection/channel, exchange, routing, publisher confirms.
-- RabbitMQ Consumer: ACK/NACK, prefetch, redelivery, DLX/DLQ.
-- RabbitMQ Broker: Erlang/OTP, classic и quorum queues, Raft, Streams, flow control.
-- Spring Kafka, Spring AMQP, Transactional Outbox, идемпотентность и production-сценарии.
-
 ## Запуск
 
-Скачайте `index.html` и откройте его в браузере или клонируйте репозиторий:
+Откройте `index.html` в браузере или воспользуйтесь ссылкой на GitHub Pages. Установка зависимостей и запуск сервера не требуются.
 
-```bash
-git clone https://github.com/mmalakhova/java-mock-interview.git
-cd java-mock-interview
-```
+## Технологии и данные
 
-Сборка, установка зависимостей и запуск бэкенда не требуются.
+HTML, CSS, JavaScript. Приложение работает на стороне клиента. Прогресс хранится в `localStorage` браузера; для переноса между устройствами предусмотрен экспорт и импорт JSON. Автоматической синхронизации нет.
 
-## Архитектура и хранение данных
-
-HTML, CSS и JavaScript собраны в одном файле `index.html`. Прогресс хранится в `localStorage` браузера и не синхронизируется автоматически между устройствами. Для переноса используйте экспорт и импорт JSON в настройках.
-
-## Как заниматься
-
-1. Выберите тему и ответьте на вопрос самостоятельно.
-2. Сверьтесь с объяснением и отметьте освоенность.
-3. Пройдите тест и повторите ошибки.
-4. Закрепите материал карточками и симуляторами.
-5. Проведите мок-собеседование.
-
-Симуляторы представляют собой учебные модели, а развёрнутые ответы оцениваются самостоятельно.
-
-## Roadmap
-
-- [ ] PWA и офлайн-кеширование.
-- [ ] Авторизация и синхронизация прогресса.
-- [ ] Расширение банка вопросов и практических заданий.
-- [ ] Персональный план повторения слабых тем.
-
-## Полезные источники
-
-- [Java Language Specification](https://docs.oracle.com/javase/specs/)
-- [Spring Documentation](https://docs.spring.io/)
-- [PostgreSQL](https://www.postgresql.org/docs/)
-- [Apache Kafka](https://kafka.apache.org/documentation/)
-- [RabbitMQ](https://www.rabbitmq.com/docs)
-- [sobes.tech](https://sobes.tech/)
+Симуляторы — учебные модели, развёрнутые ответы оцениваются самостоятельно.
