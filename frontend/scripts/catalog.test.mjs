@@ -36,3 +36,13 @@ test('answer sanitizer preserves educational markup but removes active content',
   assert.ok(result.includes('https://example.org'));
   assert.ok(!/onclick|<script|javascript:|evil/.test(result));
 });
+
+test('all legacy test questions and cards preserve stable indexes',async()=>{
+  const {extractBanks}=await import('./banks.mjs');
+  const html=await readFile(new URL('../../index.html',import.meta.url),'utf8');
+  const b=extractBanks(html);
+  assert.equal(b.quiz.length,105);
+  assert.equal(b.cards.length,92);
+  assert.equal(b.quiz.filter(x=>x.section==='mq').length,56);
+  assert.equal(b.cards.length-b.mqFlashStart,23);
+});
