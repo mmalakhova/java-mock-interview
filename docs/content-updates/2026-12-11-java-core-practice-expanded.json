@@ -1,0 +1,669 @@
+{
+  "description": "Verified production content snapshot. Extends Java Core, concurrency, Spring, database, build/testing and practical interview material. Documentation backup, not an automatically applied migration.",
+  "questions": [
+    {
+      "id": "buildtest-1",
+      "section": "buildtest",
+      "chapter": "",
+      "title": "1. Maven lifecycle: validate, compile, test, package, verify, install, deploy",
+      "position": 1,
+      "answer": "<p><code>mvn package</code> выполняет фазы до package включительно; <code>verify</code> — до verify; <code>install</code> помещает артефакт в локальный repository; <code>deploy</code> публикует его в удалённый repository. Фаза запускает привязанные plugin goals. Поэтому важно различать lifecycle phase и goal конкретного plugin. clean — отдельный lifecycle.</p><h3>Разбор на примере</h3><p>Maven выполняет фазы последовательно до указанной: mvn verify включает compile, test, package и проверки verify; mvn install дополнительно кладёт артефакт в локальный репозиторий, deploy — в удалённый. Фаза — этап lifecycle, goal — конкретная задача plugin (например compiler:compile). clean относится к отдельному lifecycle. Для CI используй wrapper и воспроизводимые версии.</p>"
+    },
+    {
+      "id": "buildtest-2",
+      "section": "buildtest",
+      "chapter": "",
+      "title": "2. Maven dependency scopes и конфликты транзитивных зависимостей",
+      "position": 2,
+      "answer": "<p>compile — по умолчанию; provided — компиляция/тесты, но среда предоставляет runtime; runtime — нужна при запуске; test — только тесты; system — локальный путь к jar, обычно избегают. Transitive dependencies приходят через зависимости других библиотек. Для расследования версии используй <code>mvn dependency:tree</code>, dependencyManagement и exclusions осознанно.</p><h3>Разбор на примере</h3><p>compile доступен при компиляции и runtime, provided нужен при сборке, но ожидается от окружения, runtime нужен при выполнении, test только для тестов. При конфликте транзитивных версий Maven обычно выбирает ближайшее объявление, а при равной глубине — первое. mvn dependency:tree и dependencyManagement/BOM помогают выявить и зафиксировать версию.</p>"
+    },
+    {
+      "id": "buildtest-3",
+      "section": "buildtest",
+      "chapter": "",
+      "title": "3. Maven vs Gradle и wrapper",
+      "position": 3,
+      "answer": "<p>Maven опирается на декларативный POM и стандартные lifecycle; Gradle — на build scripts, task graph и incremental/lazy configuration. Оба поддерживают multi-module, dependency management и plugins. Wrapper (mvnw/gradlew) фиксирует ожидаемую версию инструмента для команды и CI, чтобы сборка не зависела от установленного локально Maven/Gradle.</p><h3>Разбор на примере</h3><p>Maven использует декларативный XML и стандартные lifecycle, Gradle — граф tasks, Kotlin/Groovy DSL, incremental build и cache. Оба поддерживают multi-module, dependency management и плагины. Wrapper (mvnw/gradlew) фиксирует версию инструмента для локальной машины и CI; JDK/toolchain и версии зависимостей нужно контролировать отдельно.</p>"
+    },
+    {
+      "id": "buildtest-4",
+      "section": "buildtest",
+      "chapter": "",
+      "title": "4. Тестовая пирамида: unit, integration, end-to-end",
+      "position": 4,
+      "answer": "<p>Внизу — быстрые unit tests бизнес-правил; выше — integration tests взаимодействия с БД, брокером и Spring context; наверху — меньшее число E2E тестов полного сценария. Unit test изолирует класс и зависимости. Integration проверяет реальную совместную работу компонентов. E2E дороже и чувствительнее к окружению. Тестируй поведение и важные контракты, а не каждую приватную деталь.</p><h3>Разбор на примере</h3><p>Unit-тест проверяет функцию/класс быстро и изолированно. Интеграционный тест проверяет взаимодействие настоящих компонентов, например Spring Data + PostgreSQL в контейнере. E2E проверяет бизнес-путь через несколько сервисов. Чем выше уровень, тем дороже запуск и диагностика; лучше много быстрых проверок и меньше осмысленных E2E, не абсолютная пропорция.</p>"
+    },
+    {
+      "id": "buildtest-5",
+      "section": "buildtest",
+      "chapter": "",
+      "title": "5. JUnit 5: аннотации и lifecycle",
+      "position": 5,
+      "answer": "<p>JUnit Jupiter предоставляет @Test, @BeforeEach, @AfterEach, @BeforeAll, @AfterAll, @ParameterizedTest, @RepeatedTest, @Nested и assertions. По умолчанию JUnit Jupiter создаёт тестовый экземпляр для каждого тестового метода (PER_METHOD); @BeforeAll/@AfterAll обычно static, если не используется PER_CLASS. Не делай тесты зависимыми от порядка запуска и общих mutable данных.</p><h3>Разбор на примере</h3><p>@BeforeEach и @AfterEach работают вокруг каждого теста, @BeforeAll/@AfterAll вокруг класса; при стандартном per-method lifecycle последние обычно static. @ParameterizedTest помогает проверить набор входов. assertThrows возвращает исключение для проверки деталей. Не делай тесты зависимыми от порядка запуска и общего mutable состояния.</p>"
+    },
+    {
+      "id": "buildtest-6",
+      "section": "buildtest",
+      "chapter": "",
+      "title": "6. Mockito: mock, spy, stubbing, verify и ArgumentCaptor",
+      "position": 6,
+      "answer": "<p>Mock — тестовый двойник с заданным поведением. Spy по умолчанию вызывает реальные методы (если не застаблены); Mockito.spy(instance) не следует считать прозрачным делегатом исходному instance — это иногда приводит к нежелательным side effects. <code>when(...).thenReturn(...)</code> задаёт поведение; <code>verify(...)</code> проверяет взаимодействие; ArgumentCaptor помогает проверить переданный объект.</p><p>Не проверяй каждый внутренний вызов: тесты становятся хрупкими и привязываются к реализации вместо бизнес-результата.</p><h3>Разбор на примере</h3><p>Mock имитирует поведение зависимости; spy оборачивает реальный объект, и незафиксированные методы могут исполняться. Для spy часто используют doReturn(...).when(spy)..., чтобы не вызвать реальный метод при stubbing. Verify проверяет взаимодействие, ArgumentCaptor — переданный аргумент; проверяй бизнес-результат, а не каждую внутреннюю деталь реализации.</p>"
+    },
+    {
+      "id": "buildtest-7",
+      "section": "buildtest",
+      "chapter": "",
+      "title": "7. Spring Boot testing: @SpringBootTest, slice tests и MockMvc",
+      "position": 7,
+      "answer": "<p>@SpringBootTest поднимает полноценный ApplicationContext и подходит для интеграционных сценариев, но тяжелее unit test. @WebMvcTest и @DataJpaTest загружают ограниченную часть контекста. MockMvc позволяет проверять MVC слой без запуска реального HTTP-сервера. Не подменяй все инфраструктурные зависимости моками: реальные SQL/конфигурационные проблемы могут остаться незамеченными.</p><h3>Разбор на примере</h3><p>@SpringBootTest поднимает широкий контекст; @WebMvcTest — MVC slice, обычно с моками сервисов; @DataJpaTest — JPA slice. MockMvc выполняет servlet MVC запрос без реального сетевого сервера. Для проверки реальной сети и конфигурации можно использовать RANDOM_PORT. Контекст кэшируется, поэтому чрезмерно разные конфигурации замедляют suite.</p>"
+    },
+    {
+      "id": "buildtest-8",
+      "section": "buildtest",
+      "chapter": "",
+      "title": "8. Testcontainers: зачем использовать?",
+      "position": 8,
+      "answer": "<p>Testcontainers запускает реальные зависимости в контейнерах на время теста — PostgreSQL, Kafka, RabbitMQ, Redis. Это реалистичнее H2/моков для проверки диалекта SQL, транзакций, маппинга и интеграций. Цена — время запуска, Docker в CI и изоляция тестовых данных. Конкретный способ интеграции с Spring Boot зависит от версии (например, @ServiceConnection доступна в новых версиях).</p><h3>Разбор на примере</h3><p>Testcontainers запускает реальные PostgreSQL/Kafka/RabbitMQ в контейнерах, выявляя несовместимость SQL, типов, миграций, протоколов и конфигурации, которую не покажет mock. Передавай динамические адреса через @DynamicPropertySource или подходящую Boot интеграцию. Контейнеры требуют доступного runtime; тесты должны быть изолированы, а асинхронный результат ждать с timeout, не фиксированным sleep.</p>"
+    },
+    {
+      "id": "buildtest-9",
+      "section": "buildtest",
+      "chapter": "",
+      "title": "9. Code Quality: SonarQube, Checkstyle, PMD, SpotBugs",
+      "position": 9,
+      "answer": "<p>Инструменты анализируют потенциальные bugs, code smells, дублирование, уязвимости и стиль. SonarQube — платформа анализа и quality gates; Checkstyle/PMD/SpotBugs решают более узкие задачи. Это не замена code review и тестам. Не отключай правила ради зелёной сборки; разбирай false positives и подавляй предупреждение адресно.</p><h3>Разбор на примере</h3><p>Checkstyle проверяет правила стиля; SpotBugs анализирует байткод на типовые дефекты; PMD анализирует исходники; SonarQube агрегирует показатели и quality gates. Coverage показывает исполняемые строки/ветви, но высокий процент не доказывает проверку корректности. В CI отделяй обязательные проверки от рекомендаций и не скрывай реальные дефекты ради метрики.</p>"
+    },
+    {
+      "id": "buildtest-10",
+      "section": "buildtest",
+      "chapter": "",
+      "title": "10. NoSQL: key-value, document, wide-column и graph",
+      "position": 10,
+      "answer": "<p>NoSQL — семейство разных моделей. Key-value удобна для доступа по ключу/кеша; document DB — для документов с изменяемой структурой; wide-column — для распределённых нагрузок с моделью доступа по partition key; graph DB — для связей и traversal.</p><p>Выбор начинается с access patterns, consistency, индексации, транзакций, распределения и операционных требований. «NoSQL быстрее SQL» — неверное обобщение.</p><h3>Разбор на примере</h3><p>Key-value (Redis) удобен для доступа по ключу, document (MongoDB) — для документов, wide-column (Cassandra) — для распределённых запросов по заранее спроектированным ключам, graph — для обхода связей. Выбирай по паттернам чтения/записи, согласованности, индексам и эксплуатационным расходам. NoSQL не означает отсутствие схемы или транзакций у всех продуктов.</p>"
+    },
+    {
+      "id": "buildtest-11",
+      "section": "buildtest",
+      "chapter": "",
+      "title": "11. Redis cache-aside, TTL и cache stampede",
+      "position": 11,
+      "answer": "<p>В cache-aside приложение читает Redis; при miss загружает БД и записывает кэш с TTL. При изменении данных кэш инвалидируется или обновляется. Нужно определить допустимую устарелость и fallback при недоступности Redis.</p><p>Cache stampede — много запросов одновременно идут в БД после истечения популярного ключа. Защита: single-flight, lock с timeout, jitter TTL, прогрев, stale-while-revalidate и лимит конкурентных запросов.</p><h3>Разбор на примере</h3><p>Cache-aside: read Redis → miss → PostgreSQL → заполнить кэш с TTL; при изменении данных после commit инвалидировать ключ. При массовом истечении TTL используй jitter, single-flight и ограничение нагрузки. Redis eviction отличается от TTL: ключ может исчезнуть из-за политики maxmemory. Не используй кэш как источник истины для финансовых инвариантов.</p>"
+    },
+    {
+      "id": "codeReview-1",
+      "section": "codeReview",
+      "chapter": "",
+      "title": "Сценарий 1. Найди проблему: сравнение денег и округление",
+      "position": 1,
+      "answer": "<pre><code>BigDecimal price = new BigDecimal(\"10.0\");\nif (price == new BigDecimal(\"10.00\")) {\n    charge();\n}</code></pre><p><b>Что не так:</b> <code>==</code> сравнивает ссылки, а не числовое значение. Кроме того, <code>BigDecimal.equals()</code> учитывает scale: 10.0 и 10.00 не равны по equals, хотя численно равны.</p><p><b>Исправление:</b> использовать <code>compareTo()</code>: <code>price.compareTo(new BigDecimal(\"10.00\")) == 0</code>. Для денег договориться о валюте, масштабе, режиме округления и не создавать BigDecimal из double.</p><p><b>Уточнение интервьюера:</b> чем отличаются equals и compareTo у BigDecimal? Почему <code>new BigDecimal(0.1)</code> может дать неожиданное значение?</p><h3>Разбор на примере</h3><p>Для денег используй BigDecimal из строкового представления или целые minor units, согласованный scale и rounding mode. new BigDecimal(0.1) переносит двоичную неточность double. equals учитывает scale, compareTo сравнивает значение. Тестируй округление на границах и отрицательных значениях; не меняй денежную точность без доменного требования.</p>"
+    },
+    {
+      "id": "codeReview-2",
+      "section": "codeReview",
+      "chapter": "",
+      "title": "Сценарий 2. Найди проблему: проверка и изменение статуса",
+      "position": 2,
+      "answer": "<pre><code>if (orderRepository.findStatus(id) == PENDING) {\n    orderRepository.updateStatus(id, PAID);\n    paymentClient.charge(id);\n}</code></pre><p><b>Риски:</b> два запроса могут одновременно прочитать PENDING и оба провести списание; изменение статуса и внешний платёж не атомарны; сетевой retry может повторить списание.</p><p><b>Что обсудить:</b> условный UPDATE <code>... WHERE status = 'PENDING'</code>, проверка числа строк, idempotency key у платёжного API, Outbox/Saga для разделения БД и внешнего действия, компенсация/сверка платежа.</p><p><b>Уточнение:</b> почему нельзя держать DB-транзакцию открытой во время долгого HTTP-вызова?</p><h3>Разбор на примере</h3><p>Check-then-act при двух параллельных запросах может провести одну операцию дважды. Используй атомарный SQL UPDATE с условием текущего статуса, @Version или блокировку строки в транзакции. Проверяй число обновлённых строк. synchronized на одном Pod не защищает от другой реплики; добавь тест конкурентного исполнения.</p>"
+    },
+    {
+      "id": "codeReview-3",
+      "section": "codeReview",
+      "chapter": "",
+      "title": "Сценарий 3. Найди проблему: @Transactional и self-invocation",
+      "position": 3,
+      "answer": "<pre><code>@Service\nclass UserService {\n    public void register() {\n        saveUser();\n    }\n\n    @Transactional\n    public void saveUser() { /* insert */ }\n}</code></pre><p>При вызове <code>saveUser()</code> из того же объекта вызов обычно не проходит через Spring proxy, поэтому транзакционный advice может не примениться. Внешний вызов через proxy, отдельный bean или изменение границ транзакции решают проблему. Важно учитывать proxy mode, видимость метода и конфигурацию.</p><h3>Разбор на примере</h3><p>Self-invocation обходит proxy, поэтому новая транзакция или propagation могут не примениться. Вынеси метод в отдельный bean и вызывай его через Spring proxy либо используй TransactionTemplate. Проверь публичную точку входа, границы commit и rollback; тест должен проверять состояние БД после ошибки, а не только вызов метода.</p>"
+    },
+    {
+      "id": "codeReview-4",
+      "section": "codeReview",
+      "chapter": "",
+      "title": "Сценарий 4. Найди проблему: N+1 и пагинация",
+      "position": 4,
+      "answer": "<pre><code>List&lt;Order&gt; orders = repository.findAll(pageable);\nfor (Order order : orders) {\n    log.info(\"{}\", order.getCustomer().getName());\n}</code></pre><p>Если customer загружается лениво, обход страницы может вызвать дополнительный SELECT на каждый order. Проверяй SQL-лог и метрики, а затем выбирай fetch join, EntityGraph, batch fetching или DTO projection. Важно: fetch join коллекции вместе с pagination может приводить к некорректной/дорогой пагинации; решение зависит от модели и СУБД.</p><h3>Разбор на примере</h3><p>Если список заказов вызывает SELECT товаров для каждого элемента, число запросов растёт линейно. JOIN FETCH коллекции вместе с limit/page может привести к пагинации в памяти. Безопасный вариант — страница ID и отдельная выборка связей либо DTO projection. Проверь SQL, порядок и отсутствие дублей.</p>"
+    },
+    {
+      "id": "codeReview-5",
+      "section": "codeReview",
+      "chapter": "",
+      "title": "Сценарий 5. На что смотреть в обработке исключений и логах?",
+      "position": 5,
+      "answer": "<p>Проверь, не проглатывается ли исключение; не возвращается ли успешный HTTP-статус при неуспехе; корректно ли откатывается транзакция; не теряется ли cause; нет ли повторного логирования на каждом уровне. В логах не должны попадать пароли, токены, полные платёжные данные и лишние персональные данные.</p><p>Для ожидаемых бизнес-ошибок полезны типизированные исключения/результаты и стабильный error contract. Для неожиданных ошибок — stack trace на подходящем уровне, correlation/trace ID и метрики по типам отказов.</p><h3>Разбор на примере</h3><p>Не глотай исключения, не возвращай 200 при реальном сбое и не делай retry бесконечно. Логируй контекст и cause, но не пароли, JWT и персональные данные. На границе API преобразуй ожидаемые ошибки в понятные статусы и error code; correlation ID помогает связать логи. Не логируй одну ошибку на каждом слое без причины.</p>"
+    },
+    {
+      "id": "codeReview-6",
+      "section": "codeReview",
+      "chapter": "",
+      "title": "Сценарий 6. Как ревьюить тесты?",
+      "position": 6,
+      "answer": "<p>Проверь, что тест действительно проверяет поведение и важные границы: пустой вход, недоступность зависимости, timeout, повтор, дубликат, конкурирующий запрос. Не проверяй приватные детали реализации без необходимости. Моки должны изолировать внешний контракт, а не имитировать всю систему. Для SQL, миграций, транзакций и брокеров полезны интеграционные тесты на Testcontainers.</p><h3>Разбор на примере</h3><p>Хороший тест задаёт вход, выполняет действие и проверяет наблюдаемый результат. Проверь happy path, границы, отказ, конкурентность/повтор при необходимости. Избегай sleep, зависимостей от порядка и чрезмерного mocking. Тест должен падать при реальном дефекте, а не при безопасном рефакторинге внутренней реализации.</p>"
+    },
+    {
+      "id": "concurrency-1",
+      "section": "concurrency",
+      "chapter": "",
+      "title": "1. Процесс vs поток; CPU-bound vs I/O-bound",
+      "position": 1,
+      "answer": "<p>Процесс имеет собственное адресное пространство и ресурсы ОС. Потоки одного процесса разделяют heap, но у каждого свой stack. Потоки удобны для конкурентной работы с общей памятью, но требуют синхронизации; процессы лучше изолированы, обмен данными обычно дороже.</p><p>CPU-bound задача ограничена вычислениями; I/O-bound — ожиданием сети/диска. Для CPU-bound важен параллелизм около числа доступных CPU; для I/O-bound можно иметь больше одновременно ожидающих задач, если downstream позволяет.</p><h3>Разбор на примере</h3><div>Например, десять потоков, ожидающих HTTP, могут выполнять полезную работу поочерёдно даже на двух ядрах. Для CPU-bound сортировки десять активных потоков на двух ядрах чаще добавят переключения контекста. Для I/O-bound concurrency ограничивай реальной ёмкостью connection pool и downstream.</div>"
+    },
+    {
+      "id": "concurrency-2",
+      "section": "concurrency",
+      "chapter": "",
+      "title": "2. Race condition и data race",
+      "position": 2,
+      "answer": "<p>Race condition — результат зависит от непредсказуемого порядка выполнения потоков. Data race в JMM — конфликтующие обращения к одной переменной из разных потоков, хотя бы одно из которых запись, без корректного happens-before порядка.</p><p><code>counter++</code> — read-modify-write: два потока могут прочитать одинаковое старое значение и потерять инкремент. volatile не делает эту операцию атомарной.</p><h3>Разбор на примере</h3><div>Два потока выполняют if (!map.containsKey(k)) map.put(k,v) даже на ConcurrentHashMap: отдельные операции потокобезопасны, но весь check-then-act нет. Это race condition без необходимости data race во внутреннем состоянии map; используй putIfAbsent или computeIfAbsent. Data race — термин JMM, race condition — более широкая логическая ошибка.</div>"
+    },
+    {
+      "id": "concurrency-3",
+      "section": "concurrency",
+      "chapter": "",
+      "title": "3. Java Memory Model и happens-before",
+      "position": 3,
+      "answer": "<p>JMM задаёт правила видимости и упорядочивания памяти между потоками. Happens-before означает, что действия до определённой синхронизации гарантированно видны после неё.</p><p>Примеры: выход из synchronized happens-before последующего входа в тот же монитор; запись volatile happens-before последующего чтения того же поля; вызов start() happens-before действиям нового потока; завершение потока happens-before успешному возврату join(). Это контракт наблюдаемого поведения, а не буквальное требование «записать всё в RAM».</p><p><b>Уточнение:</b> Запись обычного поля до volatile write видна потоку после соответствующего volatile read по транзитивности happens-before; Thread.sleep() сам по себе такой связи не создаёт. Happens-before не равно wall-clock order.</p><h3>Разбор на примере</h3><div><pre><code>int data = 0;\nvolatile boolean ready = false;\n// A: data = 42; ready = true;\n// B: if (ready) System.out.println(data);</code></pre><p>Если B прочитал true от A, запись data=42 предшествует volatile write, тот happens-before соответствующему read, а read предшествует чтению data. По транзитивности видим 42 при отсутствии других записей. Само поле data не обязано быть volatile. sleep не создаёт такую гарантию.</p></div>"
+    },
+    {
+      "id": "concurrency-4",
+      "section": "concurrency",
+      "chapter": "",
+      "title": "4. volatile: что гарантирует, а чего не гарантирует?",
+      "position": 4,
+      "answer": "<p>volatile обеспечивает видимость записи для последующих чтений той же переменной и нужные ограничения переупорядочивания. Подходит для флага остановки и публикации состояния.</p><pre><code>private volatile boolean running = true;\nvoid stop() { running = false; }\nvoid loop() { while (running) { doWork(); } }</code></pre><p>Не обеспечивает атомарность составных операций: <code>volatile int count; count++;</code> всё ещё race condition. Для счётчика нужны AtomicInteger, LongAdder или lock.</p><p><b>Уточнение:</b> Volatile read/write сами по себе атомарны, включая long и double. Volatile-ссылка на массив не делает его элементы volatile; для атомарных операций над элементами есть AtomicIntegerArray и аналоги.</p><h3>Разбор на примере</h3><div>Для volatile counter два потока могут прочитать 0, независимо вычислить 1 и оба записать 1. Видимость не устраняет потерю инкремента. Volatile ссылка на массив обеспечивает видимость самой ссылки, не атомарность/видимость операций над отдельными элементами; AtomicIntegerArray или lock дают нужные операции.</div>"
+    },
+    {
+      "id": "concurrency-5",
+      "section": "concurrency",
+      "chapter": "",
+      "title": "5. synchronized: монитор, reentrancy и visibility",
+      "position": 5,
+      "answer": "<p>synchronized обеспечивает взаимное исключение: одновременно монитором владеет один поток. Выход освобождает монитор; последующий вход в тот же монитор устанавливает happens-before связь. Instance-метод блокирует this, static-метод — монитор Class. Монитор реентерабельный.</p><p>Критическая секция должна быть короткой. Не вызывай под lock медленный внешний сервис и не блокируйся на неизвестном коде: можно получить contention или deadlock.</p><h3>Разбор на примере</h3><div>Вход в synchronized(obj) и выход из synchronized(otherObj) не синхронизируют друг друга. Если два метода меняют общий баланс, все конфликтующие чтения и записи должны соблюдать один протокол блокировки. wait освобождает монитор, sleep — нет; wait проверяй в цикле из-за spurious wakeups.</div>"
+    },
+    {
+      "id": "concurrency-6",
+      "section": "concurrency",
+      "chapter": "",
+      "title": "6. synchronized vs ReentrantLock",
+      "position": 6,
+      "answer": "<p>Оба обеспечивают взаимное исключение. synchronized встроен в язык и автоматически освобождает монитор при выходе, в том числе из-за исключения. ReentrantLock даёт дополнительные возможности: tryLock, timeout, interruptible acquisition, fairness option и несколько Condition.</p><pre><code>lock.lock();\ntry { updateState(); }\nfinally { lock.unlock(); }</code></pre><p>Главная ошибка — забыть unlock в finally. Не выбирай ReentrantLock без реальной потребности в его возможностях.</p><h3>Разбор на примере</h3><div>tryLock(timeout) позволяет отказаться от ожидания и освободить уже захваченный ресурс; lockInterruptibly позволяет реагировать на interrupt. Condition.await освобождает lock и заново захватывает его перед возвратом. await используй в while по предикату, не в if; signal не означает, что условие гарантированно всё ещё истинно.</div>"
+    },
+    {
+      "id": "concurrency-7",
+      "section": "concurrency",
+      "chapter": "",
+      "title": "7. AtomicInteger, CAS и проблема ABA",
+      "position": 7,
+      "answer": "<p>Atomic-классы используют атомарные операции, часто построенные на CAS: изменить значение, только если оно всё ещё равно ожидаемому. Это позволяет писать lock-free алгоритмы, но не делает автоматически атомарной бизнес-операцию из нескольких независимых переменных.</p><p>ABA: значение было A, стало B, затем снова A. CAS видит A и считает, что состояние не менялось. Для таких алгоритмов используют версии/штампы, например AtomicStampedReference.</p><h3>Разбор на примере</h3><div>CAS читает ожидаемое значение, вычисляет новое, пытается обновить и при конфликте повторяет. При высокой конкуренции повторные попытки тратят CPU. ABA опасен, например, в lock-free стеке, где та же ссылка вернулась после промежуточного изменения структуры. Для составного состояния можно атомарно заменять immutable объект.</div>"
+    },
+    {
+      "id": "concurrency-8",
+      "section": "concurrency",
+      "chapter": "",
+      "title": "8. LongAdder vs AtomicLong и ConcurrentHashMap",
+      "position": 8,
+      "answer": "<p>AtomicLong даёт точное атомарное значение при каждом чтении. При высокой конкуренции все потоки конфликтуют за одну ячейку. LongAdder распределяет обновления по нескольким ячейкам и часто повышает throughput, но sum() во время конкурентных обновлений не является атомарным snapshot.</p><p>ConcurrentHashMap поддерживает конкурентный доступ через CAS и локальную синхронизацию при обновлениях, без одной общей блокировки всей map. Не допускает null key/value; итераторы weakly consistent. Для read-modify-write используй compute/merge, а не отдельные get-then-put.</p><h3>Разбор на примере</h3><div>LongAdder подходит для высококонкурентной статистики запросов, где точный моментальный snapshot не нужен. AtomicLong подходит для генерации последовательности и проверки точного значения. ConcurrentHashMap.compute выполняет атомарное обновление для ключа, но функция должна быть короткой и не блокироваться на долгом I/O.</div>"
+    },
+    {
+      "id": "concurrency-9",
+      "section": "concurrency",
+      "chapter": "",
+      "title": "9. ThreadPoolExecutor: параметры и очередь задач",
+      "position": 9,
+      "answer": "<p>Ключевые параметры: corePoolSize, maximumPoolSize, keepAliveTime, workQueue, ThreadFactory, RejectedExecutionHandler. Упрощённо: сначала создаются core threads; затем задачи ставятся в очередь; если очередь заполнена — создаются дополнительные потоки до maximumPoolSize; затем срабатывает rejection policy.</p><p>Неограниченная очередь способна накапливать latency и потреблять память; неограниченные потоки — истощать ресурсы. Пул подбирают по типу нагрузки, downstream capacity и метрикам. Нужно иметь понятную политику отказа, например CallerRunsPolicy или явную обработку reject.</p><p><b>Уточнение:</b> При наличии свободных workers очередь может быть сразу опустошена; core threads обычно создаются по мере поступления задач. После shutdown новые задачи отклоняются независимо от ёмкости очереди.</p><h3>Разбор на примере</h3><div>Пул core=2, max=4, очередь=2. При занятых workers первые 2 задачи работают, следующие 2 ждут, следующие 2 могут создать дополнительных workers, седьмая отклоняется, если никто не успел завершиться. С unbounded queue max почти не влияет на рост пула. CallerRunsPolicy может замедлить вызывающий поток, но нужно учесть shutdown и контекст вызова.</div>"
+    },
+    {
+      "id": "concurrency-10",
+      "section": "concurrency",
+      "chapter": "",
+      "title": "10. Future vs CompletableFuture и ForkJoinPool",
+      "position": 10,
+      "answer": "<p>Future позволяет проверить готовность, отменить задачу и получить результат через get(), но композиция неудобна. CompletableFuture поддерживает thenApply (преобразование), thenCompose (цепочка async-вызовов), thenCombine (объединение независимых результатов), exceptionally/handle (ошибки).</p><p>Async-stage без явного executor обычно использует общий ForkJoinPool. ForkJoinPool использует work stealing и хорош для разбиваемых CPU-bound задач, но блокирующий I/O может исчерпать workers. Не используй parallelStream как универсальное ускорение.</p><h3>Разбор на примере</h3><div>thenApply преобразует T в U; если функция возвращает CompletableFuture&lt;U&gt;, thenApply создаст вложенный future, thenCompose расплющит его. thenCombine ждёт оба независимых результата. thenApply не обещает новый поток: продолжение может выполниться в потоке завершения или вызова; thenApplyAsync использует executor.</div>"
+    },
+    {
+      "id": "concurrency-11",
+      "section": "concurrency",
+      "chapter": "",
+      "title": "11. Deadlock, livelock и starvation",
+      "position": 11,
+      "answer": "<p>Deadlock — потоки бесконечно ждут ресурсы друг друга по циклу. Livelock — потоки активны, но не продвигают работу, например синхронно уступают друг другу. Starvation — поток долго не получает ресурс/CPU из-за конкуренции.</p><p>Профилактика deadlock: единый порядок захвата нескольких locks, короткие критические секции, таймауты/tryLock и минимизация вложенных блокировок. Для диагностики — thread dump, BLOCKED/WAITING и циклы владения мониторами.</p><h3>Разбор на примере</h3><div>Пример deadlock: поток A держит lock account1 и ждёт account2, B наоборот. Для перевода средств упорядочивай блокировки по ID аккаунтов. Thread dump покажет, какие мониторы удерживаются и кто чего ждёт; высокая загрузка CPU при отсутствии прогресса скорее повод проверить livelock/spin.</div>"
+    },
+    {
+      "id": "concurrency-12",
+      "section": "concurrency",
+      "chapter": "",
+      "title": "12. Virtual Threads: когда полезны и ограничения",
+      "position": 12,
+      "answer": "<p>Virtual threads — лёгкие потоки, управляемые JVM и спланированные поверх carrier/platform threads. Они упрощают масштабирование большого числа задач, особенно когда большинство времени уходит на блокирующий I/O.</p><p>Они не ускоряют CPU-bound код и не увеличивают число ядер. Не стоит создавать virtual-thread pool как аналог фиксированного пула без необходимости; часто используют один virtual thread на задачу. Ограничения БД, connection pool и внешних API всё равно остаются.</p><p><b>Уточнение:</b> Virtual threads стали стабильной возможностью в Java 21; в Java 17 их нет. Нюанс pinning зависит от JDK: JEP 491 в Java 24 устраняет pinning, связанный с synchronized, в большинстве соответствующих сценариев.</p><h3>Разбор на примере</h3><div>В Java 21+ virtual thread может освобождать carrier при многих блокирующих I/O операциях. На Java 17 используем platform threads, асинхронный подход или разумные пулы. Virtual threads не делают JDBC бесконечно масштабируемым: семафор/пул соединений остаётся ограничителем, а blocking native calls могут ограничивать масштабирование.</div>"
+    },
+    {
+      "id": "core-1",
+      "section": "core",
+      "chapter": "",
+      "title": "1. Java передаёт аргументы по значению или по ссылке?",
+      "position": 1,
+      "answer": "<p>В Java аргументы <b>всегда передаются по значению</b>. Для примитивного типа копируется значение; для ссылочного — копируется значение ссылки. Поэтому метод может изменить поля переданного объекта, но не может переназначить копию ссылки так, чтобы переменная вызывающего кода указывала на другой объект.</p><pre><code>void rename(User user) { user.setName(\"Alex\"); } // меняется тот же объект\nvoid replace(User user) { user = new User(); }  // меняется локальная копия ссылки</code></pre><p><b>Типичная ловушка:</b> фраза «объекты передаются по ссылке» неверна. Именно копирование значения ссылки объясняет поведение.</p><h3>Разбор на примере</h3><div>Пример: после передачи User в метод его поле name можно поменять и увидеть изменение снаружи, но присвоение параметру new User() не изменит ссылку вызывающего. Java копирует и int, и значение ссылки; различается то, на что указывает скопированное значение.</div>"
+    },
+    {
+      "id": "core-2",
+      "section": "core",
+      "chapter": "",
+      "title": "2. String, StringBuilder, StringBuffer и String Pool",
+      "position": 2,
+      "answer": "<p><code>String</code> неизменяем: операции, похожие на изменение, создают новый объект либо возвращают существующий. Это удобно для строковых ключей, пула строк и безопасной передачи между потоками.</p><p><code>StringBuilder</code> изменяем и не синхронизирован — обычно лучший выбор для сборки строки в одном потоке. <code>StringBuffer</code> тоже изменяем, но его методы синхронизированы; это не делает атомарной произвольную последовательность нескольких вызовов.</p><p>Одинаковые строковые литералы обычно переиспользуются через String Pool. Содержимое строк сравнивают через <code>equals</code>, а не <code>==</code>. <code>intern()</code> возвращает каноническую строку из пула. Не интернируй бесконтрольно неограниченные пользовательские значения.</p><h3>Разбор на примере</h3><div>String a=\"ab\" и String b=\"a\"+\"b\" обычно ссылаются на один литерал благодаря compile-time constant folding. new String(\"ab\") создаёт отдельный объект; equals сравнивает содержимое. В цикле многократное += может создавать промежуточные строки; StringBuilder удобнее, но для короткого выражения + компилятор сам использует оптимизированную конкатенацию.</div>"
+    },
+    {
+      "id": "core-3",
+      "section": "core",
+      "chapter": "",
+      "title": "3. Контракт equals() и hashCode()",
+      "position": 3,
+      "answer": "<p>Если <code>a.equals(b)</code> равно true, то <code>a.hashCode()</code> обязан совпадать с <code>b.hashCode()</code>. Обратное неверно: одинаковый hashCode не означает равенство — это коллизия.</p><p>HashMap сначала использует hash для поиска bucket, затем проверяет равенство ключа. Если переопределить equals без hashCode, логически равные ключи могут попасть в разные buckets.</p><p>Контракт equals: рефлексивность, симметричность, транзитивность, согласованность и false для null. Поля, участвующие в equals/hashCode, не должны изменяться, пока объект используется как ключ HashMap/HashSet.</p><h3>Разбор на примере</h3><div>Если ключ Account имеет hashCode по mutable balance, после изменения balance запись может остаться в старом bucket, а get вычислит новый индекс и не найдёт её. Для денежных значений учитывай BigDecimal: equals зависит от scale (1.0 и 1.00 различны), compareTo сравнивает числовую величину.</div>"
+    },
+    {
+      "id": "core-4",
+      "section": "core",
+      "chapter": "",
+      "title": "4. Как устроен HashMap в Java 8+?",
+      "position": 4,
+      "answer": "<p>HashMap — массив buckets. Для ключа вычисляется hash и индекс bucket. В bucket хранится узел, цепочка узлов, а при большом числе коллизий — дерево. При совпадении hash проверяется идентичность или equals ключа. В OpenJDK HashMap treeification обычно происходит при добавлении в bucket с 8 существующими узлами и capacity ≥ 64; иначе сначала resize. Худший случай поиска не гарантированно O(log n) для всех типов коллидирующих ключей.</p><p>Средняя сложность put/get/remove близка к O(1), но зависит от качества hashCode и распределения. В Java 8+ длинные цепочки при выполнении условий могут превращаться в красно-чёрное дерево, улучшая поиск в таком bucket примерно до O(log n).</p><p>При превышении threshold = capacity × loadFactor таблица расширяется (обычно вдвое) и записи перераспределяются. Стандартный load factor 0.75 — компромисс между памятью и коллизиями. HashMap не потокобезопасен.</p><h3>Разбор на примере</h3><div><div class=\"flow mq-flow\"><span>key → hashCode → spread hash</span><i>→</i><span>bucket index</span><i>→</i><span>hash + equals</span></div> В текущих реализациях OpenJDK индекс вычисляют по маске capacity-1, поэтому ёмкость — степень двойки. Resize перераспределяет записи; заранее выбранная capacity уменьшает число расширений. Два разных ключа с одним hash остаются разными, если equals=false.</div>"
+    },
+    {
+      "id": "core-5",
+      "section": "core",
+      "chapter": "",
+      "title": "5. ArrayList vs LinkedList и сложность операций",
+      "position": 5,
+      "answer": "<table><tr><th>Операция</th><th>ArrayList</th><th>LinkedList</th></tr><tr><td>get(index)</td><td>O(1)</td><td>O(n)</td></tr><tr><td>Добавление в конец</td><td>Амортизированно O(1)</td><td>O(1)</td></tr><tr><td>Вставка в середину</td><td>O(n), сдвиг</td><td>O(n) поиск + O(1) вставка</td></tr></table><p>ArrayList часто быстрее в реальных сценариях из-за компактного массива, локальности данных и меньших накладных расходов. LinkedList уместен в отдельных сценариях, когда позиция уже известна и важны частые вставки/удаления через итератор. «Вставка в середину O(1)» без учёта поиска — неполный ответ.</p><h3>Разбор на примере</h3><div>Если нужно удалить текущий элемент через ListIterator, LinkedList может удалить узел без поиска. Но при get(5000) сначала проходит по узлам, тогда как ArrayList индексирует массив ссылок. Для очереди с операциями на концах часто лучше ArrayDeque, чем LinkedList; она не принимает null.</div>"
+    },
+    {
+      "id": "core-6",
+      "section": "core",
+      "chapter": "",
+      "title": "6. Generics, type erasure и PECS",
+      "position": 6,
+      "answer": "<p>Generics дают проверку типов на этапе компиляции. В JVM они в основном реализованы через <b>type erasure</b>: типовые параметры стираются до границ типов, а компилятор добавляет необходимые cast/bridge methods.</p><p>Отсюда ограничения: нельзя написать <code>new T()</code> или <code>new T[10]</code> напрямую; нельзя перегружать методы только разницей <code>List&lt;String&gt;</code> и <code>List&lt;Integer&gt;</code>, поскольку после стирания сигнатуры конфликтуют.</p><p><b>PECS:</b> Producer Extends — из <code>? extends T</code> удобно читать T, но нельзя добавлять произвольный T; Consumer Super — в <code>? super T</code> удобно добавлять T, читать можно как Object.</p><h3>Разбор на примере</h3><div>List&lt;Integer&gt; не является List&lt;Number&gt;: иначе через ссылку List&lt;Number&gt; можно было бы положить Double в список Integer. Метод чтения использует List&lt;? extends Number&gt;, метод записи Integer — List&lt;? super Integer&gt;. Runtime generic signature может быть доступна через reflection, но обычный экземпляр списка не хранит фактический параметр типа каждого элемента как reified тип.</div>"
+    },
+    {
+      "id": "core-7",
+      "section": "core",
+      "chapter": "",
+      "title": "7. Stream API: map, flatMap, lazy evaluation и parallelStream",
+      "position": 7,
+      "answer": "<p>Intermediate-операции (<code>filter</code>, <code>map</code>, <code>sorted</code>) ленивые и выполняются при terminal operation: <code>collect</code>, <code>count</code>, <code>forEach</code> и т. п. <code>map</code> превращает каждый элемент в один результат; <code>flatMap</code> преобразует элемент в Stream (в том числе через collection.stream()) и объединяет полученные потоки.</p><p>Side effects внутри stream усложняют конкурентность и тестирование. <code>parallelStream()</code> не означает «всегда быстрее»: накладные расходы и блокирующий I/O могут ухудшить результат. Не изменяй общий ArrayList из параллельного forEach без синхронизации.</p><h3>Разбор на примере</h3><div>Stateless операции (map/filter) могут обработать элемент независимо от других. Stateful (sorted/distinct) зависят от нескольких элементов; sorted на конечном потоке обычно буферизует данные до сортировки. limit/findFirst позволяют short-circuit, но sorted перед limit часто всё равно требует прочитать вход. Функции в stream должны по возможности быть stateless и non-interfering.</div>"
+    },
+    {
+      "id": "core-8",
+      "section": "core",
+      "chapter": "",
+      "title": "8. Иерархия исключений и try-with-resources",
+      "position": 8,
+      "answer": "<p><code>Throwable</code> делится на Error и Exception. Checked exceptions должны быть объявлены или обработаны; unchecked — RuntimeException и её наследники, а также Error. Error обычно описывает серьёзные проблемы JVM/среды, которые приложение не должно штатно «проглатывать».</p><p>Не лови Exception/Throwable без необходимости и не глотай исключения. Выделяй доменные исключения и сохраняй cause. <code>try-with-resources</code> автоматически закрывает AutoCloseable ресурсы (JDBC Connection/Statement/ResultSet); ошибки закрытия при наличии основной ошибки становятся suppressed exceptions.</p><h3>Разбор на примере</h3><div>При двух ресурсах try-with-resources закрывает их в обратном порядке объявления. Если основной код и close() выбрасывают исключения, первичным остаётся исключение из тела, а close-ошибка доступна через getSuppressed(). При оборачивании SQLException в доменное исключение сохраняй cause.</div>"
+    },
+    {
+      "id": "core-9",
+      "section": "core",
+      "chapter": "",
+      "title": "9. Heap, Stack, Metaspace и Garbage Collector",
+      "position": 9,
+      "answer": "<p><b>Heap</b> — область размещения объектов и массивов, управляется GC. <b>Stack</b> — стек вызовов каждого потока с фреймами методов и локальными переменными; ссылка в локальной переменной не означает, что объект лежит в стеке. <b>Metaspace</b> — нативная память для метаданных классов.</p><p>GC освобождает объекты, недостижимые из GC roots. Объект не удаляется немедленно после выхода из метода. <code>System.gc()</code> — просьба JVM, не гарантия моментальной сборки. Для диагностики используй heap dump, GC logs, thread dump и метрики allocation/pauses, а не только увеличение Xmx.</p><h3>Разбор на примере</h3><div>Stack хранит фреймы вызовов, heap — объекты, Metaspace — метаданные классов в native memory. Сборщик освобождает объекты, недостижимые от GC roots; локальная ссылка может удерживать объект. JIT компилирует горячий код во время исполнения, AOT — заранее; escape analysis может позволить оптимизировать размещение объекта без обязательного выделения в heap.</div>"
+    },
+    {
+      "id": "core-10",
+      "section": "core",
+      "chapter": "",
+      "title": "10. Immutable-класс: как правильно спроектировать?",
+      "position": 10,
+      "answer": "<p>Обычно: класс final (или закрытая иерархия с контролируемыми наследниками), поля private final, нет setters, все поля инициализируются в конструкторе, наружу не отдаётся изменяемое внутреннее состояние.</p><p>Если поле — массив/коллекция/изменяемый объект, нужна defensive copy на входе и, где требуется, на выходе. Не путай final ссылку с immutable объектом: final запрещает переназначить ссылку, но не запрещает изменить объект по этой ссылке.</p><p>Immutable объекты проще безопасно разделять между потоками и использовать в качестве ключей.</p><h3>Разбор на примере</h3><div>final ссылка запрещает переназначить поле, но не делает сам объект неизменяемым. Например, List.copyOf защищает структуру списка от изменения, однако mutable элементы всё ещё могут измениться. Для truly immutable объекта копируй mutable входы и не отдавай внутреннее состояние; безопасную публикацию обеспечивай корректным конструированием.</div>"
+    },
+    {
+      "id": "core-11",
+      "section": "core",
+      "chapter": "",
+      "title": "11. Fail-fast и fail-safe/weakly consistent итераторы",
+      "position": 11,
+      "answer": "<p>Fail-fast iterator — best-effort обнаруживает структурное изменение коллекции не через самого итератора и может выбросить <code>ConcurrentModificationException</code>. Это механизм раннего обнаружения ошибки, а не гарантия потокобезопасности.</p><p>Для корректного удаления при обходе используй <code>Iterator.remove()</code>. Concurrent-коллекции часто имеют weakly consistent iterators: они не выбрасывают CME и могут отражать часть изменений, происходящих во время обхода.</p><h3>Разбор на примере</h3><div>Fail-fast — best-effort обнаружение структурных изменений, не гарантия потокобезопасности. CopyOnWriteArrayList итератор видит snapshot на момент создания, поэтому последующая запись не видна ему. ConcurrentHashMap iterator может видеть часть параллельных изменений без ConcurrentModificationException; нельзя называть это точным snapshot.</div>"
+    },
+    {
+      "id": "core-12",
+      "section": "core",
+      "chapter": "",
+      "title": "12. Record, sealed class и Integer cache",
+      "position": 12,
+      "answer": "<p><code>record</code> — компактный носитель данных с автоматически генерируемыми accessors, equals, hashCode и toString; он shallowly immutable, поэтому вложенная mutable-коллекция сама не становится immutable. <code>sealed</code> ограничивает круг прямых наследников.</p><p>Integer.valueOf(int) кэширует значения от -128 до 127 включительно и может кэшировать другие. JLS отдельно гарантирует идентичность результатов boxing константных выражений из этого диапазона. Это не относится к new Integer(...). Сравнивать числовые значения нужно через <code>equals</code> или распаковку, не полагаясь на <code>==</code> для wrapper-объектов.</p><h3>Разбор на примере</h3><div>record создаёт accessor, equals/hashCode/toString и final компоненты, но неизменяемость поверхностная: mutable List внутри можно изменить. Sealed ограничивает список допустимых наследников; они объявляются final, sealed или non-sealed. Integer.valueOf гарантирует кэш как минимум -128..127, поэтому == для wrapper может давать разные результаты; сравнивай equals или unbox с учётом null.</div>"
+    },
+    {
+      "id": "data-1",
+      "section": "data",
+      "chapter": "",
+      "title": "1. Транзакция и ACID",
+      "position": 1,
+      "answer": "<ul><li><b>Atomicity:</b> операции выполняются целиком или откатываются.</li><li><b>Consistency:</b> транзакция сохраняет constraints и бизнес-инварианты.</li><li><b>Isolation:</b> конкурентные транзакции не видят недопустимые промежуточные состояния.</li><li><b>Durability:</b> после commit изменения сохраняются согласно гарантиям СУБД и конфигурации хранения.</li></ul><p>ACID не означает, что внешние HTTP-вызовы входят в DB transaction автоматически или что данные невозможно потерять при любых настройках диска/репликации.</p><h3>Разбор на примере</h3><div>Перевод между счетами: списание и пополнение либо фиксируются вместе, либо откатываются (atomicity); ограничения сохраняют инварианты (consistency); изоляция регулирует конкурентное поведение; durability означает сохранность подтверждённого commit согласно настройкам и отказовой модели. ACID одной БД не распространяется автоматически на Kafka/HTTP.</div>"
+    },
+    {
+      "id": "data-2",
+      "section": "data",
+      "chapter": "",
+      "title": "2. Аномалии изоляции: dirty read, non-repeatable, phantom, lost update, write skew",
+      "position": 2,
+      "answer": "<p><b>Dirty read:</b> чтение незакоммиченных изменений. <b>Non-repeatable read:</b> повторное чтение той же строки даёт другое значение. <b>Phantom:</b> повторный запрос по условию видит другой набор строк. <b>Lost update:</b> одна запись затирает результат другой. <b>Write skew:</b> две транзакции читают пересекающееся состояние и изменяют разные строки, совместно нарушая бизнес-правило.</p><p>На собеседовании полезно показать мини-сценарий двух транзакций, а не только дать определения.</p><h3>Разбор на примере</h3><div>Dirty read — прочитать незакоммиченную запись; non-repeatable read — повторно прочитать ту же строку с другим значением; phantom — повторить выборку по предикату и увидеть иной набор строк. Lost update — две операции перезаписали эффект друг друга; write skew — два участника изменили разные строки, нарушив общий инвариант. Пример: два дежурных одновременно снимают себя со смены.</div>"
+    },
+    {
+      "id": "data-3",
+      "section": "data",
+      "chapter": "",
+      "title": "3. Уровни изоляции транзакций и специфика PostgreSQL",
+      "position": 3,
+      "answer": "<table><tr><th>Уровень</th><th>Смысл</th></tr><tr><td>Read Uncommitted</td><td>По стандартной модели допускает dirty read</td></tr><tr><td>Read Committed</td><td>Читает только committed данные; повторные чтения могут отличаться</td></tr><tr><td>Repeatable Read</td><td>Стандарт запрещает dirty и non-repeatable read; phantom допустим. Реализация зависит от СУБД</td></tr><tr><td>Serializable</td><td>Результат эквивалентен последовательному исполнению; возможен serialization failure</td></tr></table><p>Не путай стандарт SQL и конкретную СУБД. PostgreSQL трактует Read Uncommitted как Read Committed; Repeatable Read использует snapshot, установленный при первом операторе, не управляющем транзакцией (а не обязательно при BEGIN). PostgreSQL реализует Repeatable Read через snapshot isolation и предотвращает phantom reads, но write skew возможен; Serializable обнаруживает конфликты сериализации. Приложение должно уметь повторять транзакции после serialization failure.</p><h3>Разбор на примере</h3><div>В PostgreSQL READ UNCOMMITTED ведёт себя как READ COMMITTED; последний получает новый snapshot на statement. REPEATABLE READ использует стабильный snapshot и предотвращает phantom в PostgreSQL, но возможен write skew. SERIALIZABLE использует SSI и может завершить одну транзакцию serialization failure; приложение должно уметь повторить всю транзакцию.</div>"
+    },
+    {
+      "id": "data-4",
+      "section": "data",
+      "chapter": "",
+      "title": "4. MVCC и WAL",
+      "position": 4,
+      "answer": "<p>MVCC позволяет читателям видеть согласованный snapshot версий строк, пока другие транзакции создают новые версии. Это уменьшает блокировки между обычными чтениями и записями. В PostgreSQL старые версии должны очищаться VACUUM; долгие транзакции могут мешать очистке и увеличивать bloat.</p><p>WAL (Write-Ahead Log) фиксирует изменения в журнале до того, как соответствующие страницы данных обязательно записаны на диск; это помогает recovery после сбоя. MVCC не отменяет блокировки конфликтующих UPDATE и DDL.</p><h3>Разбор на примере</h3><div>MVCC позволяет reader видеть подходящую версию строки по snapshot, пока writer создаёт новую версию. Vacuum очищает версии, которые уже никому не видны; долгая транзакция удерживает старый snapshot и может мешать очистке. WAL записывает сведения об изменениях для восстановления после crash и репликации; это не журнал бизнес-событий и не замена backup.</div>"
+    },
+    {
+      "id": "data-5",
+      "section": "data",
+      "chapter": "",
+      "title": "5. Индексы: B-tree, GIN, GiST, BRIN и цена индекса",
+      "position": 5,
+      "answer": "<p>Индекс — вспомогательная структура для ускорения поиска/сортировки. В PostgreSQL B-tree типичен для equality/range и сортировок; GIN применяют для составных значений/полнотекстового поиска, GiST — для обобщённых операторов и пространственных данных, BRIN — для больших физически упорядоченных таблиц.</p><p>Индекс занимает место, замедляет INSERT/UPDATE/DELETE и требует обслуживания. Оптимизатор может предпочесть sequential scan, если запрос возвращает большую часть таблицы или индекс мало селективен.</p><h3>Разбор на примере</h3><div>B-tree удобен для равенства, диапазонов и сортировки; GIN — для поиска элементов массива/JSONB/полнотекстового поиска с подходящими операторами; GiST — для расширяемых структур, например геометрии; BRIN — компактное резюме блоков для коррелированных данных, например времени вставки. Каждый индекс занимает место и увеличивает цену записи; выбирай по плану и workload.</div>"
+    },
+    {
+      "id": "data-6",
+      "section": "data",
+      "chapter": "",
+      "title": "6. Составной индекс и порядок колонок",
+      "position": 6,
+      "answer": "<p>Для B-tree индекса <code>(a,b,c)</code> важен ведущий prefix: он хорошо подходит для запросов по a и по a+b; запрос только по c обычно не использует обычный индекс столь эффективно. Порядок выбирают по реальным WHERE, JOIN, ORDER BY и частоте запросов; правило «самую селективную колонку всегда первой» не универсально.</p><p><b>Уточнение:</b> В PostgreSQL 18 B-tree skip scan иногда эффективно использует индекс без условия на ведущую колонку. Выбор зависит от статистики и стоимости; проверяй EXPLAIN.</p><h3>Разбор на примере</h3><div>Индекс (customer_id, created_at) хорошо подходит WHERE customer_id=? ORDER BY created_at. Условие только на created_at обычно менее выгодно без подходящих оптимизаций; порядок столбцов важен для поиска и сортировки. Equality-предикаты перед range часто помогают, но проверяй фактический EXPLAIN, селективность и версию PostgreSQL.</div>"
+    },
+    {
+      "id": "data-7",
+      "section": "data",
+      "chapter": "",
+      "title": "7. EXPLAIN vs EXPLAIN ANALYZE и оптимизация SQL",
+      "position": 7,
+      "answer": "<p>EXPLAIN показывает предполагаемый план; EXPLAIN ANALYZE реально выполняет запрос и показывает фактические строки/время. На production нужно учитывать нагрузку; EXPLAIN ANALYZE для DML может реально изменить данные, если не использовать безопасную транзакционную стратегию.</p><p>Проверяй scan type, JOIN order, sort, filter, buffers, estimated vs actual rows, статистику, селективность индексов, N+1 и пагинацию. Сначала измерь запрос, затем измени один узкий участок и сравни планы на реалистичных данных. Не утверждай, что любой JOIN нужно переписать в подзапрос.</p><h3>Разбор на примере</h3><div>Если estimated rows=10, actual rows=100000, планировщик недооценил кардинальность; проверь актуальность статистики и корреляции. Seq Scan не всегда плохо: если нужна большая доля таблицы, он может быть дешевле индекса. EXPLAIN (ANALYZE, BUFFERS) помогает понять I/O; в production используй осторожно.</div>"
+    },
+    {
+      "id": "data-8",
+      "section": "data",
+      "chapter": "",
+      "title": "8. JOIN и ловушка LEFT JOIN + WHERE",
+      "position": 8,
+      "answer": "<p>INNER JOIN возвращает совпавшие пары; LEFT JOIN сохраняет все строки левой таблицы, а справа при отсутствии пары будет NULL; RIGHT — симметрично; FULL сохраняет обе стороны.</p><p>Фильтр по правой таблице в WHERE после LEFT JOIN может убрать строки с NULL и фактически превратить результат в INNER JOIN. Если нужно сохранить все строки слева, условие по правой таблице иногда должно находиться в ON.</p><pre><code>SELECT u.id, o.id\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id AND o.status = 'PAID';</code></pre><h3>Разбор на примере</h3><div>При LEFT JOIN orders ON users.id=orders.user_id условие WHERE orders.status='PAID' отбрасывает строки без заказа, поскольку NULL сравнение даёт UNKNOWN. Перенос условия в ON сохраняет всех пользователей и присоединяет только оплаченные заказы. Для поиска пользователей без заказа подходит NOT EXISTS или LEFT JOIN с проверкой ключа на NULL.</div>"
+    },
+    {
+      "id": "data-9",
+      "section": "data",
+      "chapter": "",
+      "title": "9. GROUP BY, HAVING и оконные функции",
+      "position": 9,
+      "answer": "<p>WHERE фильтрует строки до группировки, GROUP BY агрегирует строки в группы, HAVING фильтрует группы. Оконная функция вычисляет результат по окну строк, но не схлопывает строки.</p><pre><code>SELECT user_id, created_at,\n       ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at DESC) AS rn\nFROM orders;</code></pre><p>Частая задача — выбрать последнюю запись каждого клиента: row_number() over(partition by user_id order by created_at desc), затем фильтр rn=1 во внешнем запросе/CTE.</p><h3>Разбор на примере</h3><div>SUM(amount) GROUP BY user_id даёт одну строку на пользователя; SUM(amount) OVER(PARTITION BY user_id) оставляет каждую исходную строку и добавляет общую сумму. Для детерминированного ROW_NUMBER при равных датах добавь id в ORDER BY. WHERE не может напрямую фильтровать результат оконной функции в том же SELECT — нужен подзапрос/CTE.</div>"
+    },
+    {
+      "id": "data-10",
+      "section": "data",
+      "chapter": "",
+      "title": "10. N+1 в Hibernate: как возникает и чем лечить?",
+      "position": 10,
+      "answer": "<p>Сначала ORM загружает список N сущностей одним SELECT, затем при обращении к lazy-связи выполняет ещё N запросов. При 100 заказах это может стать 101 запросом.</p><p>Варианты: JOIN FETCH, @EntityGraph, batch fetching (@BatchSize/hibernate.default_batch_fetch_size), DTO projection или отдельный bulk-запрос по списку ID. Проверяй SQL-логами и метриками.</p><p>Не лечи всё массовым EAGER: можно загрузить лишние данные и получить раздувание строк. JOIN FETCH коллекции вместе с pagination требует особого внимания — возможны дубли и пагинация в памяти.</p><p><b>Уточнение:</b> N+1 возможен и при EAGER-связях, если провайдер использует дополнительные SELECT, а не JOIN. Фактическое число запросов зависит от кэша и повторного использования связанных объектов.</p><h3>Разбор на примере</h3><div>Если нужно 20 заказов с коллекциями товаров, сначала можно выбрать страницу ID, затем одним fetch запросом загрузить связи для этих ID и восстановить порядок. Это избегает пагинации по раздутому JOIN результату. Для read-only отчёта DTO projection часто проще. Проверь число SQL statements интеграционным тестом.</div>"
+    },
+    {
+      "id": "data-11",
+      "section": "data",
+      "chapter": "",
+      "title": "11. Четыре состояния entity: transient, managed, detached, removed",
+      "position": 11,
+      "answer": "<p><b>Transient:</b> новый объект не связан с persistence context. <b>Managed/Persistent:</b> отслеживается текущим EntityManager. <b>Detached:</b> был managed, но контекст закрыт/отсоединён и изменения не отслеживаются. <b>Removed:</b> помечен к удалению; SQL DELETE обычно произойдёт при flush.</p><p>Для managed-сущности явный save после изменения часто не нужен — сработает dirty checking. merge возвращает managed-экземпляр; исходный detached объект не становится managed автоматически.</p><h3>Разбор на примере</h3><div>persist делает новую сущность managed; find загружает/возвращает managed в текущем контексте; detach/clear отсоединяют её. merge копирует состояние в управляемый экземпляр и возвращает его: дальнейшие изменения исходного detached объекта не отслеживаются. remove помечает managed entity на удаление.</div>"
+    },
+    {
+      "id": "data-12",
+      "section": "data",
+      "chapter": "",
+      "title": "12. Persistence Context, first-level cache, dirty checking, flush vs commit",
+      "position": 12,
+      "answer": "<p>Persistence Context хранит identity map: в рамках контекста одна строка обычно представлена одним managed-объектом. Dirty checking отслеживает изменения и формирует UPDATE при flush.</p><p><b>Flush</b> синхронизирует изменения persistence context с БД внутри транзакции, но не commit’ит её. <b>Commit</b> завершает транзакцию. Flush может произойти раньше commit — например, перед запросом в AUTO mode.</p><h3>Разбор на примере</h3><div>В одном EntityManager два find по одному id обычно возвращают один managed объект. Изменение его поля отслеживается dirty checking. flush отправляет SQL в БД, но до commit изменения могут быть недоступны другим транзакциям и могут откатиться. clear освобождает контекст и отсоединяет сущности, поэтому перед ним иногда нужен flush.</div>"
+    },
+    {
+      "id": "data-13",
+      "section": "data",
+      "chapter": "",
+      "title": "13. LAZY vs EAGER, Cascade и orphanRemoval",
+      "position": 13,
+      "answer": "<p>LAZY — подсказка провайдеру JPA о ленивой загрузке, а не строгая гарантия; EAGER требует загрузить связь, но не гарантирует один JOIN. Обращение к lazy proxy после закрытия persistence context может дать LazyInitializationException. Лучше явно спроектировать fetch plan через EntityGraph, fetch join или DTO.</p><p>Cascade распространяет операции жизненного цикла (persist/merge/remove) от parent к child. orphanRemoval удаляет дочернюю сущность, когда она становится orphan в управляемой связи. Не ставь CascadeType.ALL без понимания владения: можно удалить разделяемые сущности.</p><h3>Разбор на примере</h3><div>CascadeType.REMOVE у связи ManyToMany опасен: удаление одного заказа не должно удалить общий справочник товаров. orphanRemoval полезен для дочерней сущности, жизненный цикл которой принадлежит родителю. Fetch plan — отдельное решение: LAZY по умолчанию для коллекций и явная загрузка нужных связей в транзакции.</div>"
+    },
+    {
+      "id": "data-14",
+      "section": "data",
+      "chapter": "",
+      "title": "14. Optimistic vs pessimistic locking",
+      "position": 14,
+      "answer": "<p>Optimistic locking обычно использует @Version: UPDATE проверяет ожидаемую версию; при конкурентном изменении одна операция получает optimistic lock exception. Хорошо подходит, когда конфликты редки.</p><p>Pessimistic locking запрашивает блокировку строки в БД, например SELECT ... FOR UPDATE, до конца транзакции. Полезно при частых конфликтах и дорогом повторе, но увеличивает ожидание и риск deadlock. synchronized координирует только потоки в одной JVM, не разные реплики сервиса.</p><h3>Разбор на примере</h3><div>Оптимистическая версия: UPDATE accounts SET balance=?, version=version+1 WHERE id=? AND version=?; если изменено 0 строк, конфликт. Пессимистическая блокировка удерживает ресурс до завершения транзакции, поэтому не вызывай внешний HTTP под блокировкой. Для списания можно использовать атомарный UPDATE с условием balance>=amount и проверить число изменённых строк.</div>"
+    },
+    {
+      "id": "data-15",
+      "section": "data",
+      "chapter": "",
+      "title": "15. JPA vs Hibernate vs JDBC и connection pool",
+      "position": 15,
+      "answer": "<p>JDBC — низкоуровневый API соединения, SQL, PreparedStatement и ResultSet. JPA — спецификация ORM/API (EntityManager, entity lifecycle, JPQL). Hibernate — реализация JPA с расширениями. ORM не отменяет понимание SQL и планов; для отчётов/массовых операций иногда удобнее native SQL/JDBC/jOOQ.</p><p>Connection pool (например, HikariCP) переиспользует физические подключения. Слишком маленький пул создаёт очередь, слишком большой перегружает БД. Настройка зависит от лимита БД, числа экземпляров приложения и длительности транзакций; мониторь active/idle/pending и acquisition timeout.</p><h3>Разбор на примере</h3><div>JPA скрывает часть JDBC-работы, но запросы в конечном счёте идут по соединениям БД. Если 10 Pod с pool=20, потенциально до 200 соединений; БД может быть перегружена раньше. Мониторь wait for connection, active/idle, transaction duration, slow query; не увеличивай pool без измерений.</div>"
+    },
+    {
+      "id": "data-16",
+      "section": "data",
+      "chapter": "",
+      "title": "16. Liquibase: changelog, changeset и безопасные миграции",
+      "position": 16,
+      "answer": "<p>Liquibase описывает схему в changelog. Changeset идентифицируется сочетанием id, author и файла; история выполнения хранится в DATABASECHANGELOG, синхронизация — через служебные таблицы.</p><p>При rolling deployment старая и новая версии могут одновременно использовать БД. Применяй expand-and-contract: сначала обратно-совместимые additions, затем код, backfill, переключение, и только после полного перехода — удаление старых колонок. Большие DDL/UPDATE могут блокировать таблицы.</p><h3>Разбор на примере</h3><div>Изменение уже применённого changeset может привести к checksum validation error. Обычно добавляют новый changeset вместо редактирования истории. Для large backfill делай маленькие batch и проверяй locks; rollback скрипт не всегда способен вернуть удалённые данные. Тестируй миграции на схеме, близкой к production.</div>"
+    },
+    {
+      "id": "liveCoding-1",
+      "section": "liveCoding",
+      "chapter": "",
+      "title": "Задача 1. Реализовать LRU Cache",
+      "position": 1,
+      "answer": "<p><b>Контракт:</b> <code>get(key)</code> возвращает значение или -1/Optional.empty; <code>put(key,value)</code> обновляет значение; capacity фиксирована; при переполнении удаляется least recently used.</p><p><b>Ожидаемое решение:</b> HashMap для O(1) поиска + двусвязный список для порядка использования. get перемещает узел в голову; put обновляет/добавляет в голову; при превышении capacity удаляет хвост и запись из map.</p><p><b>Сложность:</b> O(1) в среднем для get/put, O(capacity) памяти. Уточни поведение capacity=0, обновление существующего key, потокобезопасность и null.</p><h3>Разбор на примере</h3><p>LRU должен поддерживать get/put за O(1) в среднем: HashMap хранит key→node, двусвязный список — порядок использования. Get переносит node в начало, put обновляет/добавляет, при превышении capacity удаляет хвост и соответствующий key из map. В Java LinkedHashMap(accessOrder=true) — простой вариант; оговори capacity=0 и потокобезопасность.</p>"
+    },
+    {
+      "id": "liveCoding-2",
+      "section": "liveCoding",
+      "chapter": "",
+      "title": "Задача 2. Найти K самых частых элементов",
+      "position": 2,
+      "answer": "<p>Подсчитай частоты через HashMap. Затем выбери top K: min-heap размера K даёт O(n log k), bucket sort — O(n) при ограничении частотами, сортировка всех уникальных значений — O(m log m). Уточни tie-breaker, порядок результата и случай k больше числа уникальных элементов.</p><h3>Разбор на примере</h3><p>Сначала HashMap подсчитывает частоты за O(n). Затем min-heap размера k хранит текущие k самых частых, сравнивая по frequency; при переполнении удаляем минимум. Сложность O(n + m log k), память O(m+k), m — число уникальных. Уточни k=0, k&gt;m, равные частоты и требуемый порядок результата.</p>"
+    },
+    {
+      "id": "liveCoding-3",
+      "section": "liveCoding",
+      "chapter": "",
+      "title": "Задача 3. Объединить пересекающиеся интервалы",
+      "position": 3,
+      "answer": "<p>Отсортируй интервалы по началу, пройди один раз и поддерживай текущий объединённый интервал. Если следующий начинается не позже конца текущего — расширить конец; иначе сохранить текущий и начать новый.</p><p>Время O(n log n) из-за сортировки, дополнительная память O(n) для результата (или зависит от требований к in-place). Уточни, считаются ли [1,2] и [2,3] пересекающимися, и как обрабатывать пустые/некорректные интервалы.</p><h3>Разбор на примере</h3><p>Отсортируй интервалы по началу, затем проходи слева направо. Если next.start &lt;= current.end (для закрытых интервалов), расширь current.end до max; иначе сохрани текущий и начни новый. O(n log n) из-за сортировки. Уточни, считаются ли соприкасающиеся интервалы пересечением и можно ли менять входной массив.</p>"
+    },
+    {
+      "id": "liveCoding-4",
+      "section": "liveCoding",
+      "chapter": "",
+      "title": "Задача 4. Реализовать ограниченную очередь Producer–Consumer",
+      "position": 4,
+      "answer": "<p>На Java можно использовать <code>ArrayBlockingQueue</code> или реализовать через <code>ReentrantLock</code>, два Condition — notEmpty/notFull — и циклы while вокруг await из-за spurious wakeups. Нельзя заменять while на if. Обсуди interrupt, shutdown, сигнализацию всех ожидающих при завершении и политику переполнения.</p><p>Для собственного решения важно удерживать один lock при проверке и изменении состояния; await атомарно освобождает lock и ждёт сигнал, после пробуждения поток повторно проверяет условие.</p><h3>Разбор на примере</h3><p>Для готового решения ArrayBlockingQueue(capacity) реализует put/take с блокировкой. Если просят самостоятельно: один lock и две Condition (notEmpty/notFull), проверка предиката в while, изменение deque под lock, signal после изменения. finally unlock; корректно обрабатывай InterruptedException. Не используй busy waiting.</p>"
+    },
+    {
+      "id": "liveCoding-5",
+      "section": "liveCoding",
+      "chapter": "",
+      "title": "Задача 5. Написать функцию группировки анаграмм",
+      "position": 5,
+      "answer": "<p>Ключ — каноническое представление слова. Для латинского алфавита можно использовать отсортированные символы O(L log L) на слово либо частотный вектор O(L) при фиксированном алфавите. HashMap&lt;Key,List&lt;String&gt;&gt; собирает группы.</p><p>Уточни регистр, Unicode, пробелы, пунктуацию и допустимые символы: от этого зависит корректное построение ключа.</p><h3>Разбор на примере</h3><p>Ключ — отсортированные символы слова; HashMap группирует слова с одинаковым ключом. Для длины L сортировка O(L log L); при фиксированном алфавите можно использовать вектор частот O(L). Уточни регистр, пробелы, Unicode и null. Порядок групп определяй по требованиям, например LinkedHashMap для порядка появления.</p>"
+    },
+    {
+      "id": "liveCoding-6",
+      "section": "liveCoding",
+      "chapter": "",
+      "title": "Задача 6. Написать retry с exponential backoff",
+      "position": 6,
+      "answer": "<p>Хотя это не классическая алгоритмическая задача, она полезна для backend live coding. Нужны maxAttempts, классификация retryable ошибок, exponential delay, jitter, общий deadline/timeout и interrupt handling. Не retry-ить бездумно неидемпотентную операцию.</p><p>Обсуди, кто владеет retry — клиент или сервер; как избежать retry storm; где нужна идемпотентность и почему retry не должен умножать нагрузку на уже деградирующую систему.</p><h3>Разбор на примере</h3><p>Retry должен иметь maxAttempts, классификацию transient ошибок, ограниченный exponential backoff, jitter и общий deadline. Сохраняй исходное исключение при исчерпании попыток; при interrupt прекращай работу и восстанавливай флаг, если не пробрасываешь InterruptedException. Не повторяй неидемпотентную операцию без idempotency key. Тестируй через внедряемый clock/sleeper.</p>"
+    },
+    {
+      "id": "spring-1",
+      "section": "spring",
+      "chapter": "",
+      "title": "1. IoC и Dependency Injection",
+      "position": 1,
+      "answer": "<p>IoC — принцип, по которому создание и связывание объектов контролирует контейнер, а не каждый класс вручную. DI — способ реализовать IoC: зависимости передаются объекту извне. Spring ApplicationContext хранит definitions, создаёт beans, внедряет зависимости, управляет lifecycle и предоставляет инфраструктуру (events, resources, AOP).</p><h3>Разбор на примере</h3><div>Без IoC PaymentService сам создаёт new PaymentRepository(), поэтому сложно заменить реализацию. С DI сервис принимает PaymentRepository в конструкторе, Spring находит bean и передаёт его. В unit-тесте можно передать fake/mock без запуска контекста. IoC шире DI: контейнер также управляет lifecycle и инфраструктурой.</div>"
+    },
+    {
+      "id": "spring-2",
+      "section": "spring",
+      "chapter": "",
+      "title": "2. Constructor, setter и field injection",
+      "position": 2,
+      "answer": "<p>Constructor injection обычно предпочтителен: зависимости обязательны, поля можно сделать final, объект проще тестировать без Spring и легче обнаруживать циклические зависимости. Setter injection подходит для необязательных/переконфигурируемых зависимостей. Field injection скрывает зависимости и затрудняет unit-тесты.</p><pre><code>@Service\nclass PaymentService {\n  private final PaymentRepository repository;\n  PaymentService(PaymentRepository repository) { this.repository = repository; }\n}</code></pre><h3>Разбор на примере</h3><div>Если сервису требуется пять обязательных зависимостей, конструктор показывает их явно и позволяет final поля. Field injection требует контейнер или reflection, допускает создание неполного объекта вручную. При одном конструкторе @Autowired обычно не нужен. Цикл A→B→A в constructor injection — сигнал пересмотреть дизайн, а не просто ставить @Lazy.</div>"
+    },
+    {
+      "id": "spring-3",
+      "section": "spring",
+      "chapter": "",
+      "title": "3. @Component, @Service, @Repository, @Controller",
+      "position": 3,
+      "answer": "<p>Это stereotype-аннотации для component scanning. @Component — общий стереотип; @Service обозначает сервисный слой; @Repository — слой доступа к данным и участвует в переводе persistence exceptions в иерархию Spring DataAccessException; @Controller — web MVC controller; @RestController сочетает Controller и ResponseBody.</p><p>@Service и @Repository — специализированные формы Component, а не отдельные механизмы DI.</p><h3>Разбор на примере</h3><div>@Repository может участвовать в exception translation при соответствующей инфраструктуре Spring; @Service сам по себе не создаёт транзакцию. @RestController = @Controller + @ResponseBody, поэтому результат обычно сериализуется вместо выбора view. Bean обнаруживается только при подходящем scan/registration.</div>"
+    },
+    {
+      "id": "spring-4",
+      "section": "spring",
+      "chapter": "",
+      "title": "4. @Bean vs @Component",
+      "position": 4,
+      "answer": "<p>@Component ставится на класс, который находится через component scanning. @Bean ставится на метод конфигурационного класса; возвращённый объект регистрируется в контексте. @Bean удобен для сторонних библиотек и явной конфигурации экземпляров с параметрами. В полноценном @Configuration методы @Bean обычно перехватываются, чтобы межметодные вызовы возвращали управляемый bean; в lite configuration поведение отличается.</p><h3>Разбор на примере</h3><div>Свой PaymentService удобно пометить @Service, а сторонний HttpClient настроить методом @Bean. При @Configuration(proxyBeanMethods=true) вызов другого @Bean метода обычно перехватывается и возвращает managed bean; при false это обычный Java-вызов. Лучше объявлять зависимости параметрами @Bean методов.</div>"
+    },
+    {
+      "id": "spring-5",
+      "section": "spring",
+      "chapter": "",
+      "title": "5. Spring bean scopes и ловушка singleton + prototype",
+      "position": 5,
+      "answer": "<table><tr><th>Scope</th><th>Смысл</th></tr><tr><td>singleton</td><td>Один экземпляр на Spring IoC container (по умолчанию)</td></tr><tr><td>prototype</td><td>Новый экземпляр при каждом запросе из контейнера</td></tr><tr><td>request/session</td><td>На HTTP request / HTTP session</td></tr><tr><td>application/websocket</td><td>На ServletContext / WebSocket session</td></tr></table><p>Если singleton напрямую внедряет prototype bean, prototype обычно разрешится один раз при создании singleton. Для нового экземпляра на каждый вызов нужны ObjectProvider, Provider или lookup method. Singleton не означает потокобезопасность: mutable state требует отдельной защиты.</p><h3>Разбор на примере</h3><div>Singleton в Spring — один bean конкретного definition в контейнере, не один объект на всю JVM. Сервис обычно stateless; mutable поля с данными пользователя опасны при одновременных запросах. Для prototype в singleton используй ObjectProvider.getObject() или scoped proxy, если новый экземпляр нужен на каждый вызов.</div>"
+    },
+    {
+      "id": "spring-6",
+      "section": "spring",
+      "chapter": "",
+      "title": "6. Bean lifecycle и BeanPostProcessor",
+      "position": 6,
+      "answer": "<p>Упрощённо: создание экземпляра → внедрение зависимостей → aware callbacks → BeanPostProcessor.postProcessBeforeInitialization (включая вызов @PostConstruct соответствующим процессором) → остальные init callbacks → BeanPostProcessor.postProcessAfterInitialization → bean готов → destroy callbacks (@PreDestroy) при закрытии контекста. BeanPostProcessor может оборачивать объект в proxy — это один из механизмов AOP и @Transactional. Для prototype Spring обычно не управляет полным destroy lifecycle как для singleton.</p><h3>Разбор на примере</h3><div><div class=\"flow mq-flow\"><span>Instantiate</span><i>→</i><span>Dependency injection</span><i>→</i><span>Before initialization / @PostConstruct</span><i>→</i><span>InitializingBean / init method</span><i>→</i><span>After initialization / proxy</span></div><p>BeanFactoryPostProcessor меняет BeanDefinition до обычного создания экземпляров, BeanPostProcessor обрабатывает сами экземпляры. В @PostConstruct вызов собственного @Transactional метода обычно не проходит через готовый proxy. При shutdown singleton получает destroy callbacks; prototype обычно нет.</p></div>"
+    },
+    {
+      "id": "spring-7",
+      "section": "spring",
+      "chapter": "",
+      "title": "7. Как выбрать bean при нескольких кандидатах?",
+      "position": 7,
+      "answer": "<p>@Primary задаёт предпочтительный bean при неоднозначности. @Qualifier выбирает конкретный кандидат по квалификатору. Можно использовать имя точки внедрения/bean name либо внедрить List/Map всех подходящих beans. @Primary не исключает остальные beans.</p><h3>Разбор на примере</h3><div>Если PaymentClient реализуют CardClient и SbpClient, injection по интерфейсу без уточнений может быть неоднозначным. @Qualifier(\"sbpClient\") ограничивает кандидатов, @Primary выбирает предпочтительного из подходящих. List&lt;PaymentClient&gt; позволяет зарегистрировать все реализации, Map&lt;String,PaymentClient&gt; — получить по имени.</div>"
+    },
+    {
+      "id": "spring-8",
+      "section": "spring",
+      "chapter": "",
+      "title": "8. BeanFactory vs ApplicationContext",
+      "position": 8,
+      "answer": "<p>BeanFactory — базовый IoC-контейнер. ApplicationContext расширяет его поддержкой событий, интернационализации, ресурсов и инфраструктурой enterprise-приложения. В Spring Boot обычно используют ApplicationContext. Eager singleton beans обычно создаются при старте контекста, lazy beans — при первом обращении (если это не потребовалось раньше через зависимости).</p><h3>Разбор на примере</h3><div>BeanFactory предоставляет создание и получение beans; ApplicationContext добавляет интеграцию с событиями, ресурсами, message source и автоподключением многих инфраструктурных компонентов. Lazy означает отложенное создание, но eager singleton, зависящий от lazy bean напрямую, может инициировать его раньше.</div>"
+    },
+    {
+      "id": "spring-9",
+      "section": "spring",
+      "chapter": "",
+      "title": "9. Spring Boot auto-configuration и starters",
+      "position": 9,
+      "answer": "<p>Auto-configuration анализирует classpath, зарегистрированные beans, свойства и условия: наличие класса, отсутствие собственного bean, заданный property и т. п. Это convention over configuration; пользовательская конфигурация может переопределить автоконфигурацию. Starter собирает согласованный набор зависимостей, но сам по себе не равен автоконфигурации. Для диагностики полезен condition evaluation report.</p><h3>Разбор на примере</h3><div>Starter spring-boot-starter-web приносит согласованные зависимости, а auto-configuration на основе условий настраивает MVC, Jackson и servlet container, если условия выполняются. В Boot 3 типичная регистрация автоконфигурации библиотеки идёт через AutoConfiguration.imports. @ConditionalOnMissingBean позволяет пользовательскому bean переопределить default.</div>"
+    },
+    {
+      "id": "spring-10",
+      "section": "spring",
+      "chapter": "",
+      "title": "10. Spring AOP: proxy, advice, pointcut и self-invocation",
+      "position": 10,
+      "answer": "<p>Spring AOP выносит транзакции, безопасность, логирование и другие cross-cutting concerns. Aspect содержит advice (что выполнить) и pointcut (где применить); в Spring AOP join point обычно является вызовом метода bean.</p><p>Spring использует JDK dynamic proxy для интерфейсов или CGLIB subclass proxy для классов. Вызов <code>this.otherMethod()</code> внутри того же объекта обычно обходит proxy, поэтому advice не срабатывает. Private/final методы ограничены возможностями proxy-перехвата.</p><h3>Разбор на примере</h3><div><div class=\"flow mq-flow\"><span>Caller</span><i>→</i><span>Proxy: advice</span><i>→</i><span>Target method</span></div><p>JDK proxy реализует интерфейсы, class-based proxy создаёт подкласс. Self-invocation идёт из target напрямую в target и минует advice. Решение — вынести операцию в отдельный bean и вызывать его через внедрённую зависимость. AspectJ weaving — другая модель, не обычный Spring proxy.</p></div>"
+    },
+    {
+      "id": "spring-11",
+      "section": "spring",
+      "chapter": "",
+      "title": "11. @Transactional: как работает под капотом?",
+      "position": 11,
+      "answer": "<p>В proxy mode Spring оборачивает bean proxy-объектом. Внешний вызов через proxy попадает в transaction interceptor: он читает метаданные, получает/создаёт транзакцию через PlatformTransactionManager, вызывает метод и выполняет commit/rollback.</p><p>Self-invocation обычно обходит proxy; private метод не является обычной внешней точкой входа; вызов из нового потока не наследует автоматически обычную thread-bound транзакцию. Аннотация не превращает внешние HTTP-вызовы или публикацию в брокер в часть DB transaction.</p><h3>Разбор на примере</h3><div><div class=\"flow mq-flow\"><span>Proxy: begin / join</span><i>→</i><span>Target → Repository</span><i>→</i><span>Commit или rollback</span></div><p>TransactionManager связывает ресурсы с текущим контекстом исполнения; в обычном JDBC/JPA это часто поток. Commit возможен после возврата метода через proxy. Поэтому публикация Kafka внутри @Transactional не обязательно произойдёт атомарно с DB commit; Outbox хранит событие в той же БД.</p></div>"
+    },
+    {
+      "id": "spring-12",
+      "section": "spring",
+      "chapter": "",
+      "title": "12. Propagation: REQUIRED, REQUIRES_NEW и остальные",
+      "position": 12,
+      "answer": "<table><tr><th>Propagation</th><th>Поведение</th></tr><tr><td>REQUIRED</td><td>Текущая транзакция или новая; default</td></tr><tr><td>REQUIRES_NEW</td><td>Приостанавливает текущую и создаёт отдельную</td></tr><tr><td>SUPPORTS</td><td>Использует существующую, иначе без транзакции</td></tr><tr><td>MANDATORY / NEVER</td><td>Требует наличие / запрещает наличие текущей</td></tr><tr><td>NOT_SUPPORTED</td><td>Приостанавливает текущую и выполняется без транзакции</td></tr><tr><td>NESTED</td><td>Nested scope через savepoint, если поддерживается manager</td></tr></table><p>REQUIRES_NEW может потребовать дополнительное соединение с БД и истощить pool при глубокой вложенности/конкуренции.</p><h3>Разбор на примере</h3><div>REQUIRED: внешний A и внутренний B участвуют в одной физической транзакции; если B пометил её rollback-only, A может получить UnexpectedRollbackException при commit. REQUIRES_NEW приостанавливает A и независимо фиксирует B, требуя дополнительного подключения. NESTED с savepoint может откатить внутреннюю часть, но внешний rollback всё равно отменит её эффект.</div>"
+    },
+    {
+      "id": "spring-13",
+      "section": "spring",
+      "chapter": "",
+      "title": "13. Rollback rules: checked vs unchecked exceptions",
+      "position": 13,
+      "answer": "<p>По умолчанию Spring откатывает транзакцию при RuntimeException и Error; checked exceptions обычно не вызывают rollback автоматически. Можно указать rollbackFor/noRollbackFor. Если исключение перехватить внутри метода и не пробросить дальше, interceptor может не увидеть ошибку и выполнить commit, если транзакция не помечена rollback-only.</p><p>Для внешних побочных эффектов нужны отдельные механизмы — Outbox, Saga, компенсация, идемпотентность.</p><p><b>Уточнение:</b> Начиная со Spring Framework 6.2 можно изменить глобальный default rollback через @EnableTransactionManagement(rollbackOn = ALL_EXCEPTIONS). Проверяй версию и конфигурацию проекта.</p><h3>Разбор на примере</h3><div>Если метод ловит RuntimeException и нормально возвращается, proxy может решить, что работа успешна. Но если вложенная транзакционная операция уже поставила rollback-only, commit не состоится. Для checked BusinessException при стандартных правилах явно задают rollbackFor, если нужен rollback. Не полагайся на исключение как на отмену внешнего HTTP-вызова.</div>"
+    },
+    {
+      "id": "spring-14",
+      "section": "spring",
+      "chapter": "",
+      "title": "14. Spring MVC: путь HTTP-запроса",
+      "position": 14,
+      "answer": "<p>Запрос приходит в servlet container и DispatcherServlet. HandlerMapping находит controller, HandlerAdapter вызывает его, аргументы связываются через resolvers, валидация выполняется по конфигурации, результат сериализуется HttpMessageConverter (например, Jackson). Исключения обрабатываются HandlerExceptionResolver и/или @ControllerAdvice. @RestController возвращает сериализуемое тело ответа; DTO отделяют публичный API от entity.</p><h3>Разбор на примере</h3><div><div class=\"flow mq-flow\"><span>Tomcat → Filters / Security</span><i>→</i><span>DispatcherServlet → HandlerMapping</span><i>→</i><span>HandlerAdapter → Controller → Service</span><i>→</i><span>Jackson → HTTP response</span></div><p>Filter работает на servlet уровне, interceptor — внутри MVC вокруг handler, AOP — вокруг вызовов bean. @RequestBody преобразуется message converter, @Valid запускает валидацию при нужной настройке; @ControllerAdvice помогает унифицировать ошибки, но ошибки security filter часто обрабатываются отдельными handlers.</p></div>"
+    },
+    {
+      "id": "spring-15",
+      "section": "spring",
+      "chapter": "",
+      "title": "15. Spring Security: Authentication vs Authorization",
+      "position": 15,
+      "answer": "<p>Authentication отвечает «кто пользователь?», Authorization — «что ему разрешено?». Servlet-запрос проходит через SecurityFilterChain; фильтры извлекают credentials, проверяют их и устанавливают Authentication в SecurityContext, после чего применяются правила доступа.</p><p>JWT — подписанный токен, но payload не зашифрован по умолчанию: не помещай туда секреты. Проверяй signature, issuer, audience, expiration и алгоритм; продумывай ротацию/отзыв. Для method security применяют @PreAuthorize и связанные механизмы.</p><h3>Разбор на примере</h3><div>В JWT resource server фильтр извлекает Bearer token, проверяет подпись и claims, формирует Authentication с authorities. Дальше authorization проверяет URL или @PreAuthorize. 401 — недействительные/отсутствующие credentials, 403 — прав недостаточно (с учётом конфигурации). CORS и CSRF — другие механизмы; stateless JWT не означает, что любые cookies безопасны от CSRF.</div>"
+    },
+    {
+      "id": "systemDesign-1",
+      "section": "systemDesign",
+      "chapter": "",
+      "title": "Кейс 1. Спроектировать сервис оформления заказа",
+      "position": 1,
+      "answer": "<p><b>Уточни:</b> заказ может быть отменён? Нужна ли мгновенная консистентность остатка? Что означает «оплачен»? Какие внешние платёжные провайдеры? Какой пик заказов?</p><p><b>Модель:</b> Order (status, version), OrderItem, PaymentAttempt, InventoryReservation, OutboxEvent. Заказ проходит состояния NEW → RESERVED → PAYMENT_PENDING → CONFIRMED либо FAILED/CANCELLED.</p><p><b>Поток:</b> API принимает команду с idempotency key; локальная транзакция создаёт заказ и outbox event; workflow резервирует склад; платёжный сервис проводит оплату; затем заказ подтверждается. Для межсервисного процесса можно применить Saga. Каждый consumer идемпотентен, события имеют eventId, статус процесса персистентен.</p><p><b>Отказы:</b> таймаут оплаты — неизвестный исход, нельзя сразу считать оплату неуспешной; нужен запрос статуса/повтор с тем же ключом и reconciliation. Резерв имеет TTL; компенсации должны быть идемпотентны.</p><p><b>Масштабирование:</b> partition key по orderId, ограниченный worker concurrency, connection pools, backpressure, отдельные read модели при необходимости.</p><h3>Разбор на примере</h3><p>Сначала спроси RPS, SLA, допустимые дубли, резерв товара и внешний платежный API. Нарисуй Client → Order API → DB + Outbox → Kafka → Payment/Inventory. Статусы CREATED, RESERVED, PAID, FAILED отражают eventual consistency. У каждого consumer inbox/event ID; компенсация освобождает резерв. Для неопределённого внешнего платежа нужна сверка статуса, а не слепое повторное списание.</p>"
+    },
+    {
+      "id": "systemDesign-2",
+      "section": "systemDesign",
+      "chapter": "",
+      "title": "Кейс 2. Спроектировать сервис уведомлений",
+      "position": 2,
+      "answer": "<p><b>Требования:</b> каналы email/SMS/push, приоритеты, шаблоны, пользовательские предпочтения, лимиты провайдера, расписание, статусы доставки.</p><p><b>Архитектура:</b> Notification API → durable queue/topic → workers по каналам → provider adapters. Хранить notification request и delivery attempts; статус обновлять асинхронно.</p><p><b>Сложные вопросы:</b> at-least-once и дубликаты; idempotency key; exponential backoff + jitter; DLQ и ручной replay; rate limit per provider/user; приоритетные очереди; дедупликация; quiet hours; PII и маскирование.</p><p><b>Метрики:</b> queue lag/depth, время до отправки, success/error rate по provider, retries, DLQ size, p95/p99 latency.</p><h3>Разбор на примере</h3><p>Отдели приём команды от отправки: API записывает notification и outbox, broker распределяет задачи по каналу, workers вызывают provider. Rate limit защищает внешние квоты, retry с backoff обрабатывает временный сбой, DLQ — постоянные ошибки. Дедупликация по notification ID и idempotency key провайдера предотвращает повторный эффект; храни статус доставки отдельно от факта приёма.</p>"
+    },
+    {
+      "id": "systemDesign-3",
+      "section": "systemDesign",
+      "chapter": "",
+      "title": "Кейс 3. Спроектировать URL Shortener",
+      "position": 3,
+      "answer": "<p>Обсуди короткий код, redirect latency, объём записей/переходов, срок жизни ссылок, custom aliases, защиту от abuse и аналитику.</p><p>Write path: создать уникальный код (random/base62 или ID generator), сохранить mapping с уникальным индексом. Read path: lookup в cache, затем DB; redirect 301/302 выбирается с учётом аналитики и изменяемости ссылок. События кликов отправлять асинхронно, не блокируя redirect.</p><p>Зоны риска: коллизии кодов, cache stampede, hot keys, злоупотребление ссылками, истечение TTL, репликационная задержка. Уточни, требуется ли строгая уникальность и глобальная доступность.</p><h3>Разбор на примере</h3><p>Short URL хранит code→longUrl, expiry и metadata. Генерируй уникальный code (случайный с проверкой UNIQUE или кодирование ID), при redirect читай cache-aside и БД. 301 агрессивнее кэшируется, 302 удобен при изменяемом маршруте. Оцени коллизии, hot links, злоупотребления, ограничения длины и сбор аналитики асинхронно.</p>"
+    },
+    {
+      "id": "systemDesign-4",
+      "section": "systemDesign",
+      "chapter": "",
+      "title": "Кейс 4. Спроектировать Rate Limiter",
+      "position": 4,
+      "answer": "<p>Сначала определить ключ лимитирования: user, API key, IP, tenant или endpoint; затем алгоритм: fixed window, sliding window, token bucket, leaky bucket.</p><p>Для распределённого лимитера нужно согласовать состояние между инстансами, например атомарная операция в Redis/Lua или специализированный gateway. Обсуди поведение при недоступности хранилища: fail-open или fail-closed, допустимую погрешность, clock skew, burst и разные тарифы.</p><h3>Разбор на примере</h3><p>Token bucket: ключом может быть user/API key, токены пополняются с заданной скоростью, запрос тратит один; при отсутствии возвращаем 429. В распределённом сервисе состояние можно хранить в Redis, обновляя атомарно через Lua/transaction по подходящему алгоритму. Уточни burst, глобальный vs локальный лимит, fail-open/fail-closed при отказе Redis и clock skew.</p>"
+    },
+    {
+      "id": "systemDesign-5",
+      "section": "systemDesign",
+      "chapter": "",
+      "title": "Как делать capacity estimation на интервью?",
+      "position": 5,
+      "answer": "<p>Зафиксируй предположения: MAU/DAU, запросы на пользователя, peak-to-average, размер записи, retention, коэффициент репликации. Выведи порядок величины: средний RPS = число запросов за период / секунд в периоде; peak RPS = average × peak factor. Хранилище = writes/sec × средний размер × retention × replication factor (плюс индексы и overhead).</p><p>Не нужно идеально знать все числа. Важно увидеть узкое место и уточнить, какие оценки влияют на архитектуру.</p><h3>Разбор на примере</h3><p>Пример расчёта: 1 млн операций/сутки ≈ 11,6 RPS в среднем, пик 10× ≈ 116 RPS. При записи 2 KB на событие это около 2 GB/сутки до учёта индексов, репликации и сжатия. При latency 200 мс и 116 RPS в среднем около 23 запросов в работе. Проговори допущения и проверь пиковые/хвостовые значения, а не только средние.</p>"
+    }
+  ]
+}
